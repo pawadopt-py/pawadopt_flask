@@ -97,6 +97,7 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 load_dotenv(os.path.join(BASE_DIR, ".env"))
 
 app = Flask(__name__)
+app.config['SQLALCHEMY_DATABASE_URI'] = os.getenv('DATABASE_URL')
 
 INSTANCE_DIR = os.path.join(BASE_DIR, "instance")
 PRIVATE_PROOFS_DIR = os.path.join(INSTANCE_DIR, "adoption_proofs")
