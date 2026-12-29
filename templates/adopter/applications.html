@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+{% block title %}My Applications — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow">Track Your Progress</span>
+            <h1>My Adoption Applications</h1>
+        </div>
+        <a href="{{ url_for('adopter_browse') }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-paw"></i> Browse Pets</a>
+    </div>
+
+    {% if applications %}
+    <div class="stack-cards">
+        {% for app in applications %}
+        {% set screening = app.screening_responses|from_json %}
+        <article class="card">
+            <div class="app-row-head">
+                <div class="app-row-pet">
+                    <img src="{{ url_for('static', filename=app.pet.primary_photo) }}"
+                         alt="{{ app.pet.name }}"
+                         onerror="this.src='{{ url_for('static', filename='images/pet-placeholder.png') }}'">
+                    <div>
+                        <h3><a href="{{ url_for('pet_detail', pet_id=app.pet_id) }}">{{ app.pet.name }}</a></h3>
+                        <p class="muted small">{{ app.pet.breed or app.pet.species }} &middot; {{ app.shelter.display_name }}</p>
+                        <p class="muted small">Application #{{ app.application_id }} &middot; Submitted {{ app.submitted_at|fmt_dt }}</p>
+                    </div>
+                </div>
+                <div class="app-row-actions">
+                    <span class="badge {{ app.status|status_class }}">{{ app.status }}</span>
+                    {% if app.is_cancellable %}
+                    <form method="post" action="{{ url_for('cancel_application', app_id=app.application_id) }}" data-confirm="Cancel this adoption application for {{ app.pet.name }}?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-xs btn-ghost danger-link">Cancel</button>
+                    </form>
+                    {% elif app.status in ('Cancelled', 'Rejected') %}
+                    <form method="post" action="{{ url_for('delete_application', app_id=app.application_id) }}" data-confirm="Permanently delete this application record and uploaded files?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-xs btn-ghost danger-link"><i class="fa-solid fa-trash"></i> Delete</button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if app.decision_note %}
+            <div class="note-box">
+                <strong>Shelter Note:</strong> {{ app.decision_note }}
+            </div>
+            {% endif %}
+
+            {% if screening.documents %}
+            <div class="doc-strip">
+                <span class="doc-strip__label"><i class="fa-solid fa-paperclip"></i> Submitted Documents:</span>
+                {% for dkey, meta in screening.documents.items() %}
+                <a href="{{ url_for('view_application_file', app_id=app.application_id, doc_key=dkey) }}" target="_blank" class="doc-pill">
+                    <i class="fa-solid {{ 'fa-file-pdf' if meta.ext == 'pdf' else 'fa-image' }}"></i> {{ meta.label or dkey }}
+                </a>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-state">
+        <i class="fa-solid fa-file-signature"></i>
+        <h3>No applications submitted yet</h3>
+        <p>Find a companion you love and submit the 7-step adoption application.</p>
+        <a href="{{ url_for('adopter_browse') }}" class="btn btn-primary btn-sm">Browse Pets</a>
+    </div>
+    {% endif %}
+
+    <section class="card mt-2">
+        <div class="card-head">
+            <h2><i class="fa-solid fa-calendar-check"></i> My Scheduled Appointments</h2>
+        </div>
+        {% if appointments %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Pet</th><th>Type</th><th>Date &amp; Time</th><th>Status</th><th>Action</th></tr></thead>
+                <tbody>
+                {% for ap in appointments %}
+                <tr>
+                    <td><strong>{{ ap.pet.name }}</strong></td>
+                    <td>{{ ap.appointment_type }}<br><small class="muted">{{ ap.notes or '' }}</small></td>
+                    <td>{{ ap.appointment_date.strftime('%b %d, %Y') }} &middot; {{ ap.appointment_time.strftime('%I:%M %p') }}</td>
+                    <td><span class="badge {{ ap.status|status_class }}">{{ ap.status }}</span></td>
+                    <td>
+                        {% if ap.status == 'SCHEDULED' %}
+                        <form method="post" action="{{ url_for('update_appointment_status', appt_id=ap.appointment_id) }}" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="status" value="CONFIRMED">
+                            <button type="submit" class="btn btn-xs btn-primary">Confirm</button>
+                        </form>
+                        {% endif %}
+                        {% if ap.status in ('SCHEDULED', 'CONFIRMED', 'RESCHEDULED') %}
+                        <form method="post" action="{{ url_for('update_appointment_status', appt_id=ap.appointment_id) }}" class="inline-form" data-confirm="Cancel this appointment?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="status" value="CANCELLED">
+                            <button type="submit" class="btn btn-xs btn-ghost danger-link">Cancel</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-inline">No appointments scheduled yet.</div>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}

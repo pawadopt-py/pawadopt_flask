@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+{% block title %}Review Applications — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow">Adoption Screening</span>
+            <h1>Applications</h1>
+        </div>
+        <span class="chip">{{ applications|length }} total</span>
+    </div>
+
+    <form method="get" class="card filter-bar">
+        <select name="pet" class="form-control">
+            <option value="">All Pets</option>
+            {% for p in my_pets %}
+            <option value="{{ p.pet_id }}" {{ 'selected' if pet_filter == p.pet_id }}>{{ p.name }}</option>
+            {% endfor %}
+        </select>
+        <select name="status" class="form-control">
+            <option value="">All Statuses</option>
+            {% for s in ['Submitted','Under Review','Validated','Approved','Rejected','Cancelled'] %}
+            <option value="{{ s }}" {{ 'selected' if status_filter == s }}>{{ s }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    </form>
+
+    {% if applications %}
+    <div class="stack-cards mt-2">
+        {% for app in applications %}
+        {% set sc = app.screening_responses|from_json %}
+        <article class="card {{ 'card-highlight' if focus_app == app.application_id }}" id="app-{{ app.application_id }}">
+            <div class="app-row-head">
+                <div class="app-row-pet">
+                    <img src="{{ url_for('static', filename=app.pet.primary_photo) }}" alt="{{ app.pet.name }}" onerror="this.src='{{ url_for('static', filename='images/pet-placeholder.png') }}'">
+                    <div>
+                        <h3>#{{ app.application_id }} &middot; {{ app.adopter.display_name }} &rarr; {{ app.pet.name }}</h3>
+                        <p class="muted small">{{ app.adopter.email }} &middot; {{ sc.phone or 'No phone' }} &middot; Submitted {{ app.submitted_at|fmt_dt }}</p>
+                    </div>
+                </div>
+                <span class="badge {{ app.status|status_class }}">{{ app.status }}</span>
+            </div>
+
+            <div class="screening-grid mt-1">
+                <div><span>Type</span><strong>{{ sc.app_type or '—' }}</strong></div>
+                <div><span>Home</span><strong>{{ sc.home_type or '—' }} ({{ sc.residence_status or '—' }})</strong></div>
+                <div><span>Income</span><strong>{{ sc.income or '—' }} · {{ sc.income_source or '—' }}</strong></div>
+                <div><span>Emergency</span><strong>{{ sc.emergency_contact_name or '—' }} ({{ sc.emergency_contact_phone or '—' }})</strong></div>
+                <div><span>Owned Before?</span><strong>{{ sc.owned_before or '—' }}</strong></div>
+                <div><span>Sick Policy</span><strong>{{ sc.sick_policy or '—' }}</strong></div>
+                <div><span>Current Pets</span><strong>{{ sc.has_current_pets or 'No' }}{% if sc.current_pet_info %} — {{ sc.current_pet_info }}{% endif %}</strong></div>
+                <div><span>Veterinarian</span><strong>{{ sc.vet_clinic if sc.has_vet == 'Yes' else 'None yet' }}</strong></div>
+            </div>
+
+            <div class="note-box mt-1">
+                <strong>Why Adopt:</strong> {{ app.message_to_shelter or sc.why_adopt or '—' }}
+            </div>
+
+            {% if sc.documents %}
+            <div class="mt-1">
+                <strong class="small"><i class="fa-solid fa-paperclip"></i> Attached Verification Documents (Private):</strong>
+                <div class="review-doc-grid mt-half">
+                    {% for dkey, meta in sc.documents.items() %}
+                    <a href="{{ url_for('view_application_file', app_id=app.application_id, doc_key=dkey) }}" target="_blank" class="review-doc-card">
+                        {% if meta.ext != 'pdf' %}
+                        <img src="{{ url_for('view_application_file', app_id=app.application_id, doc_key=dkey) }}" alt="{{ meta.label }}" loading="lazy">
+                        {% else %}
+                        <div class="review-doc-pdf"><i class="fa-solid fa-file-pdf"></i><span>PDF</span></div>
+                        {% endif %}
+                        <span>{{ meta.label or dkey }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            {% if app.is_resolvable %}
+            <form method="post" action="{{ url_for('review_application', app_id=app.application_id) }}" class="review-action-bar mt-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="decision_note" class="form-control flex-2" value="{{ app.decision_note or '' }}" placeholder="Optional note or next steps for the adopter...">
+                <select name="status" class="form-control">
+                    <option value="Under Review" {{ 'selected' if app.status == 'Under Review' }}>Under Review</option>
+                    <option value="Validated" {{ 'selected' if app.status == 'Validated' }}>Validated (Set Pet Pending)</option>
+                    <option value="Approved">Approved (Mark Adopted)</option>
+                    <option value="Rejected">Rejected</option>
+                </select>
+                <button type="submit" class="btn btn-primary btn-sm">Update Status</button>
+            </form>
+            {% endif %}
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-state mt-2">
+        <i class="fa-solid fa-inbox"></i>
+        <h3>No applications found</h3>
+        <p>Applications submitted by adopters will show here with all uploaded verification photos.</p>
+    </div>
+    {% endif %}
+</main>
+{% endblock %}

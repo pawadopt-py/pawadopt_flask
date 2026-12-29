@@ -1,0 +1,158 @@
+{% extends 'base.html' %}
+{% block title %}Adopter Dashboard — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <div class="page-header">
+        <div>
+            {% if not ui_pref or ui_pref.show_greeting %}
+            <span class="eyebrow">Adopter Workspace</span>
+            <h1>Welcome back, {{ current_user.display_name }}</h1>
+            {% else %}
+            <h1>Dashboard</h1>
+            {% endif %}
+        </div>
+        <a href="{{ url_for('adopter_browse') }}" class="btn btn-primary"><i class="fa-solid fa-magnifying-glass"></i> Browse Pets</a>
+    </div>
+
+    <section class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-icon teal"><i class="fa-solid fa-paw"></i></span>
+            <div><strong>{{ stats.available_pets }}</strong><span>Available Pets</span></div>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon rose"><i class="fa-solid fa-heart"></i></span>
+            <div><strong>{{ stats.favorites }}</strong><span>Saved Favorites</span></div>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon amber"><i class="fa-solid fa-file-signature"></i></span>
+            <div><strong>{{ stats.applications }}</strong><span>My Applications</span></div>
+        </div>
+        <div class="stat-card">
+            <span class="stat-icon blue"><i class="fa-solid fa-calendar-check"></i></span>
+            <div><strong>{{ stats.appointments }}</strong><span>Upcoming Visits</span></div>
+        </div>
+    </section>
+
+    <div class="grid-2">
+        <section class="card">
+            <div class="card-head">
+                <h2><i class="fa-solid fa-file-lines"></i> Recent Applications</h2>
+                <a href="{{ url_for('adopter_applications') }}" class="link-inline">View all</a>
+            </div>
+            {% if my_apps %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Pet</th><th>Status</th><th>Submitted</th><th></th></tr></thead>
+                    <tbody>
+                    {% for app in my_apps %}
+                    <tr>
+                        <td><strong>{{ app.pet.name }}</strong><br><small class="muted">{{ app.pet.species }}</small></td>
+                        <td><span class="badge {{ app.status|status_class }}">{{ app.status }}</span></td>
+                        <td>{{ app.submitted_at|fmt_dt('%b %d, %Y') }}</td>
+                        <td class="text-right"><a href="{{ url_for('adopter_applications') }}" class="btn btn-xs btn-ghost">Details</a></td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-inline">No applications yet. <a href="{{ url_for('adopter_browse') }}" class="link-inline">Find a pet to adopt</a>!</div>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2><i class="fa-solid fa-calendar-days"></i> Upcoming Appointments</h2>
+            </div>
+            {% if upcoming_appts %}
+            <div class="stack-list">
+                {% for ap in upcoming_appts %}
+                <div class="list-row">
+                    <div>
+                        <strong>{{ ap.appointment_type }} — {{ ap.pet.name }}</strong>
+                        <small class="muted">{{ ap.appointment_date.strftime('%b %d, %Y') }} at {{ ap.appointment_time.strftime('%I:%M %p') }}</small>
+                    </div>
+                    <span class="badge {{ ap.status|status_class }}">{{ ap.status }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-inline">No scheduled visits yet. Once a shelter validates your application, appointments appear here.</div>
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="card mt-2">
+        <div class="card-head">
+            <h2><i class="fa-solid fa-sparkles"></i> Newly Listed Companions</h2>
+            <a href="{{ url_for('adopter_browse') }}" class="link-inline">Browse all</a>
+        </div>
+        {% if recent_pets %}
+        <div class="pet-grid">
+            {% for pet in recent_pets %}
+                {% include 'partials/pet_card.html' %}
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="empty-inline">No available pets right now. Check back soon!</div>
+        {% endif %}
+    </section>
+
+    <section class="card mt-2">
+        <div class="card-head">
+            <h2><i class="fa-solid fa-star"></i> Share Your Adoption Story</h2>
+        </div>
+        <form method="post" action="{{ url_for('submit_feedback') }}" class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-grid-3">
+                <div class="form-group">
+                    <label for="fbTitle">Story Title</label>
+                    <input type="text" id="fbTitle" name="title" class="form-control" placeholder="e.g. Smooth adoption with helpful vets" minlength="3" maxlength="120" required>
+                </div>
+                <div class="form-group">
+                    <label for="fbRating">Rating</label>
+                    <select id="fbRating" name="rating" class="form-control">
+                        <option value="5">★★★★★ (5/5)</option>
+                        <option value="4">★★★★☆ (4/5)</option>
+                        <option value="3">★★★☆☆ (3/5)</option>
+                        <option value="2">★★☆☆☆ (2/5)</option>
+                        <option value="1">★☆☆☆☆ (1/5)</option>
+                    </select>
+                </div>
+                <div class="form-group flex-end">
+                    <label class="checkbox-row">
+                        <input type="checkbox" name="is_public" value="1" checked>
+                        <span>Show publicly on landing Stories tab</span>
+                    </label>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="fbMessage">Your Experience</label>
+                <textarea id="fbMessage" name="message" class="form-control" rows="2" minlength="10" maxlength="1000" placeholder="Tell future adopters how your experience went..." required></textarea>
+            </div>
+            <div class="text-right">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-paper-plane"></i> Submit Story</button>
+            </div>
+        </form>
+
+        {% if my_feedback %}
+        <div class="stack-list mt-2">
+            {% for fb in my_feedback %}
+            <div class="list-row">
+                <div>
+                    <strong>{{ fb.title }}</strong> <span class="stars">{{ '★' * fb.rating }}</span>
+                    {% if fb.is_public %}<span class="badge badge-teal">Public</span>{% endif %}
+                    <p class="muted small">{{ fb.message }}</p>
+                </div>
+                <form method="post" action="{{ url_for('delete_feedback', feedback_id=fb.feedback_id) }}" data-confirm="Delete this feedback story?">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-xs btn-ghost danger-link"><i class="fa-solid fa-trash"></i></button>
+                </form>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}

@@ -1,0 +1,481 @@
+{% extends 'base.html' %}
+{% block title %}{{ pet.name }} — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <div class="page-breadcrumb">
+        <a href="{{ url_for('adopter_browse') if current_user.role == 'ADOPTER' else (url_for('shelter_pets') if current_user.is_shelter_role else url_for('admin_pets')) }}" class="btn btn-ghost btn-sm">
+            <i class="fa-solid fa-arrow-left"></i> Back to Listings
+        </a>
+    </div>
+
+    <div class="pet-detail-grid">
+        <!-- LEFT: Gallery & Info -->
+        <div>
+            <div class="card gallery-card">
+                <div class="gallery-main">
+                    <img id="galleryMain" src="{{ url_for('static', filename=pet.primary_photo) }}"
+                         alt="{{ pet.name }}"
+                         onerror="this.src='{{ url_for('static', filename='images/pet-placeholder.png') }}'">
+                </div>
+                {% if pet.photos|length > 1 %}
+                <div class="gallery-thumbs">
+                    {% for ph in pet.photos %}
+                    <img src="{{ url_for('static', filename=ph.photo_url) }}"
+                         alt="{{ pet.name }} photo"
+                         class="{{ 'active' if loop.first }}"
+                         data-gallery-thumb="{{ url_for('static', filename=ph.photo_url) }}">
+                    {% endfor %}
+                </div>
+                {% endif %}
+            </div>
+
+            <div class="card mt-2">
+                <h2><i class="fa-solid fa-circle-info"></i> About {{ pet.name }}</h2>
+                <p class="body-text">{{ pet.description or 'No additional description provided.' }}</p>
+
+                {% if pet.temperament_list %}
+                <div class="mt-1">
+                    <strong>Temperament</strong>
+                    <div class="tag-row mt-half">
+                        {% for trait in pet.temperament_list %}<span class="chip">{{ trait }}</span>{% endfor %}
+                    </div>
+                </div>
+                {% endif %}
+
+                <div class="health-box mt-2">
+                    <strong><i class="fa-solid fa-notes-medical"></i> Health &amp; Medical Details</strong>
+                    <div class="tag-row mt-half">
+                        <span class="badge {{ 'badge-success' if pet.is_vaccinated else 'badge-muted' }}">
+                            {{ '✓ Vaccinated' if pet.is_vaccinated else 'Vaccination unconfirmed' }}
+                        </span>
+                        <span class="badge {{ 'badge-teal' if pet.is_neutered else 'badge-muted' }}">
+                            {{ '✓ Spayed / Neutered' if pet.is_neutered else 'Not yet fixed' }}
+                        </span>
+                    </div>
+                    {% if pet.medical_notes %}
+                    <p class="muted small mt-half">{{ pet.medical_notes }}</p>
+                    {% endif %}
+                    {% if pet.medical_certificate %}
+                    <a href="{{ url_for('static', filename=pet.medical_certificate) }}" target="_blank" class="btn btn-sm btn-ghost mt-1">
+                        <i class="fa-solid fa-file-pdf text-danger"></i> View Medical Certificate (PDF)
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- RIGHT: Summary, Shelter, CTA -->
+        <div>
+            <div class="card">
+                <div class="card-head">
+                    <div>
+                        <h1 class="pet-title">{{ pet.name }}</h1>
+                        <p class="muted">{{ pet.breed or pet.species }}</p>
+                    </div>
+                    <div class="btn-row">
+                        <span class="badge {{ pet.status|status_class }}">{{ pet.status }}</span>
+                        {% if current_user.role == 'ADOPTER' %}
+                        <button type="button" class="btn btn-sm btn-ghost fav-btn {{ 'active' if is_fav }}" data-fav-toggle="{{ pet.pet_id }}">
+                            <i class="fa-{{ 'solid' if is_fav else 'regular' }} fa-heart"></i> {{ 'Saved' if is_fav else 'Save' }}
+                        </button>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <div class="detail-tiles">
+                    <div class="detail-tile"><span>Species</span><strong>{{ pet.species }}</strong></div>
+                    <div class="detail-tile"><span>Age</span><strong>{{ pet.age_display }}</strong></div>
+                    <div class="detail-tile"><span>Sex</span><strong>{{ pet.sex }}</strong></div>
+                    <div class="detail-tile"><span>Size</span><strong>{{ pet.size }}</strong></div>
+                    <div class="detail-tile detail-tile--full"><span>Color / Markings</span><strong>{{ pet.color or 'N/A' }}</strong></div>
+                </div>
+            </div>
+
+            <div class="card mt-2">
+                <div class="card-head"><h3><i class="fa-solid fa-house-medical"></i> Posted By</h3></div>
+                <p>
+                    <strong>{{ shelter_profile.shelter_name if shelter_profile else pet.shelter_user.display_name }}</strong>
+                    {% if shelter_profile and shelter_profile.is_verified %}
+                    <span class="badge badge-success">✓ Verified Partner</span>
+                    {% endif %}
+                </p>
+                {% if shelter_profile and shelter_profile.city %}
+                <p class="muted small"><i class="fa-solid fa-location-dot"></i> {{ shelter_profile.city }}</p>
+                {% endif %}
+                {% if current_user.role == 'ADOPTER' %}
+                <form method="post" action="{{ url_for('start_conversation') }}" class="mt-1">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <input type="hidden" name="target_id" value="{{ pet.shelter_id }}">
+                    <input type="hidden" name="pet_id" value="{{ pet.pet_id }}">
+                    <button type="submit" class="btn btn-ghost btn-block btn-sm"><i class="fa-solid fa-comments"></i> Message Shelter</button>
+                </form>
+                {% endif %}
+            </div>
+
+            {% if current_user.role == 'ADOPTER' %}
+            <div class="card mt-2">
+                <div class="card-head"><h3><i class="fa-solid fa-heart"></i> Adopt {{ pet.name }}</h3></div>
+                {% if existing_app %}
+                    <div class="info-callout">
+                        <strong>Application {{ existing_app.status }}</strong>
+                        <p class="small">You already have an active adoption application for {{ pet.name }}.</p>
+                        <a href="{{ url_for('adopter_applications') }}" class="btn btn-primary btn-sm mt-1">View Application</a>
+                    </div>
+                {% elif pet.status == 'Available' %}
+                    <p class="muted small mb-1">Complete our validated 7-step adoption application. Please have photos of your <strong>Valid ID</strong>, <strong>Home / Living Space</strong>, and <strong>Proof of Income</strong> ready (plus Landlord permission if renting).</p>
+                    <button type="button" class="btn btn-primary btn-block btn-lg" id="openAdoptModalBtn">
+                        <i class="fa-solid fa-paw"></i> Apply to Adopt {{ pet.name }}
+                    </button>
+                {% else %}
+                    <p class="muted small">{{ pet.name }} is currently <strong>{{ pet.status }}</strong> and cannot accept new applications right now.</p>
+                {% endif %}
+            </div>
+            {% elif current_user.is_shelter_role and pet.shelter_id == current_user.user_id %}
+            <div class="card mt-2">
+                <a href="{{ url_for('shelter_pet_form', pet_id=pet.pet_id) }}" class="btn btn-primary btn-block"><i class="fa-solid fa-pen"></i> Edit Listing</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</main>
+
+<!-- ══════════════ IMPROVED 7-STEP ADOPTION APPLICATION WIZARD ══════════════ -->
+{% if current_user.role == 'ADOPTER' and pet.status == 'Available' and not existing_app %}
+<div class="modal-backdrop" id="adoptModal" hidden>
+    <div class="modal-card modal-card--wizard" role="dialog" aria-modal="true" aria-labelledby="adoptModalTitle">
+        <!-- Privacy Consent Gate -->
+        <div class="consent-overlay" id="privacyConsentGate">
+            <div class="consent-box">
+                <span class="eyebrow">Required Before Starting</span>
+                <h3>Privacy &amp; Document Consent</h3>
+                <p class="muted small">
+                    To protect animal welfare, this application collects your personal details and verification photos
+                    (<strong>Valid Government ID</strong>, <strong>Proof of Income</strong>, <strong>Living-Space Photo</strong>,
+                    and optional landlord/pet vaccination docs). All uploaded files are stored privately and visible only to
+                    the reviewing shelter and platform admins.
+                </p>
+                <label class="checkbox-row mt-1">
+                    <input type="checkbox" id="privacyConsentCheck">
+                    <span>I have read and consent to the collection and review of my details and verification photos.</span>
+                </label>
+                <p class="field-error" id="privacyConsentError" hidden>You must check the consent box to proceed.</p>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-ghost" data-close-adopt>Cancel</button>
+                    <button type="button" class="btn btn-primary" id="acceptConsentBtn">Agree &amp; Continue</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="wizard-header">
+            <div>
+                <h2 id="adoptModalTitle"><i class="fa-solid fa-paw"></i> Adopt {{ pet.name }}</h2>
+                <p class="muted small" id="wizardStepSubtitle">Step 1 of 7 — Applicant Info &amp; Valid ID</p>
+            </div>
+            <button type="button" class="modal-x" data-close-adopt aria-label="Close">&times;</button>
+        </div>
+
+        <div class="wizard-progress">
+            <div class="wizard-progress-bar"><div class="wizard-progress-fill" id="wizardProgressFill" style="width:14%"></div></div>
+            <div class="wizard-steps-dots" id="wizardStepDots">
+                {% for i in range(1, 8) %}
+                <button type="button" class="wizard-dot {{ 'active' if i == 1 }}" data-step-dot="{{ i }}" aria-label="Step {{ i }}">{{ i }}</button>
+                {% endfor %}
+            </div>
+        </div>
+
+        <form id="adoptionWizardForm"
+              class="wizard-body"
+              action="{{ url_for('submit_adoption_application', pet_id=pet.pet_id) }}"
+              method="post"
+              enctype="multipart/form-data"
+              novalidate
+              data-pet-id="{{ pet.pet_id }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="privacy_consent" id="privacyConsentHidden" value="0">
+
+            <div class="wizard-error-banner" id="wizardErrorBanner" role="alert" hidden></div>
+
+            <!-- STEP 1: Applicant Info + Valid Government ID Photo -->
+            <fieldset class="wizard-step active" data-step="1">
+                <div class="form-group">
+                    <label for="appType">Applicant Type <span class="req">*</span></label>
+                    <select id="appType" name="app_type" class="form-control" required>
+                        <option value="Individual">Individual</option>
+                        <option value="Institution">Group / Institution</option>
+                    </select>
+                </div>
+
+                <div id="individualFields">
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="fullName">Full Name <span class="req">*</span></label>
+                            <input type="text" id="fullName" name="full_name" class="form-control" value="{{ current_user.display_name }}" minlength="2" maxlength="120" required>
+                            <small class="field-error" data-err-for="full_name"></small>
+                        </div>
+                        <div class="form-group">
+                            <label for="sexSelect">Sex <span class="req">*</span></label>
+                            <select id="sexSelect" name="sex" class="form-control" required>
+                                <option value="">Select</option>
+                                {% for opt in sex_options %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+                            </select>
+                            <small class="field-error" data-err-for="sex"></small>
+                        </div>
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="dobInput">Date of Birth (18+) <span class="req">*</span></label>
+                            <input type="date" id="dobInput" name="dob" class="form-control" max="{{ max_adult_dob }}" required>
+                            <small class="field-error" data-err-for="dob"></small>
+                        </div>
+                        <div class="form-group">
+                            <label for="civilStatus">Civil Status <span class="req">*</span></label>
+                            <select id="civilStatus" name="civil_status" class="form-control" required>
+                                <option value="">Select</option>
+                                {% for opt in civil_status_options %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+                            </select>
+                            <small class="field-error" data-err-for="civil_status"></small>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="institutionFields" hidden>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label for="institutionName">Institution / Group Name <span class="req">*</span></label>
+                            <input type="text" id="institutionName" name="institution_name" class="form-control" minlength="2" maxlength="160" disabled>
+                            <small class="field-error" data-err-for="institution_name"></small>
+                        </div>
+                        <div class="form-group">
+                            <label for="repName">Representative Full Name <span class="req">*</span></label>
+                            <input type="text" id="repName" name="representative_name" class="form-control" minlength="2" maxlength="120" disabled>
+                            <small class="field-error" data-err-for="representative_name"></small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- NEW REQUIRED IMAGE: Valid Government ID -->
+                <div class="form-group mt-1">
+                    <label for="validIdImage">Valid Government ID Photo <span class="req">*</span></label>
+                    <div class="upload-zone" data-upload-zone>
+                        <input type="file" id="validIdImage" name="valid_id_image" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
+                        <div class="upload-zone__prompt">
+                            <i class="fa-solid fa-id-card"></i>
+                            <span>Click or drop a clear photo of your Valid ID (JPG, PNG, WEBP · max 5 MB)</span>
+                        </div>
+                        <div class="upload-preview" hidden></div>
+                    </div>
+                    <small class="field-hint">Example: National ID, Driver's License, Passport, UMID, or Postal ID. Stored privately.</small>
+                    <small class="field-error" data-err-for="valid_id_image"></small>
+                </div>
+            </fieldset>
+
+            <!-- STEP 2: Address, Residence, Emergency Contact & Home Photos -->
+            <fieldset class="wizard-step" data-step="2">
+                <div class="form-group">
+                    <label for="addressInput">Complete Address <span class="req">*</span></label>
+                    <textarea id="addressInput" name="address" class="form-control" rows="2" minlength="10" maxlength="500" placeholder="Unit / House No., Street, Barangay, City, Province" data-counter="addrCount" required></textarea>
+                    <div class="field-meta"><small class="field-error" data-err-for="address"></small><small class="muted" id="addrCount">0 / 500</small></div>
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="homeTypeSelect">Home / Living Type <span class="req">*</span></label>
+                        <select id="homeTypeSelect" name="home_type" class="form-control" required>
+                            <option value="">Select</option>
+                            {% for opt in home_type_options %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+                        </select>
+                        <small class="field-error" data-err-for="home_type"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="residenceStatus">Residence Status <span class="req">*</span></label>
+                        <select id="residenceStatus" name="residence_status" class="form-control" required>
+                            <option value="">Select</option>
+                            {% for opt in residence_options %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+                        </select>
+                        <small class="field-error" data-err-for="residence_status"></small>
+                    </div>
+                </div>
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label for="phoneInput">Your Mobile No. <span class="req">*</span></label>
+                        <input type="tel" id="phoneInput" name="phone" class="form-control" placeholder="09171234567" pattern="^(?:\+?63|0)9[0-9\s\-]{9,13}$" required>
+                        <small class="field-error" data-err-for="phone"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="emergName">Emergency Contact <span class="req">*</span></label>
+                        <input type="text" id="emergName" name="emergency_contact_name" class="form-control" placeholder="Full name" minlength="2" required>
+                        <small class="field-error" data-err-for="emergency_contact_name"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="emergPhone">Emergency Mobile <span class="req">*</span></label>
+                        <input type="tel" id="emergPhone" name="emergency_contact_phone" class="form-control" placeholder="09181234567" required>
+                        <small class="field-error" data-err-for="emergency_contact_phone"></small>
+                    </div>
+                </div>
+
+                <!-- NEW REQUIRED IMAGE: Home / Living Space Photo -->
+                <div class="form-group">
+                    <label for="homePhoto">Home / Living Environment Photo <span class="req">*</span></label>
+                    <div class="upload-zone" data-upload-zone>
+                        <input type="file" id="homePhoto" name="home_photo" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" required>
+                        <div class="upload-zone__prompt">
+                            <i class="fa-solid fa-house"></i>
+                            <span>Upload a photo of the indoor area / yard where {{ pet.name }} will stay (JPG, PNG, WEBP · max 5 MB)</span>
+                        </div>
+                        <div class="upload-preview" hidden></div>
+                    </div>
+                    <small class="field-error" data-err-for="home_photo"></small>
+                </div>
+
+                <!-- NEW CONDITIONALLY REQUIRED: Landlord / HOA Pet Permission -->
+                <div class="form-group" id="landlordProofWrap" hidden>
+                    <label for="landlordProof">Landlord / HOA Pet-Policy Permission <span class="req">*</span></label>
+                    <div class="upload-zone" data-upload-zone>
+                        <input type="file" id="landlordProof" name="landlord_permission_image" accept=".pdf,.jpg,.jpeg,.png,.webp" disabled>
+                        <div class="upload-zone__prompt">
+                            <i class="fa-solid fa-file-shield"></i>
+                            <span>Required for Rented/Leased homes: signed note, lease clause, or screenshot allowing pets</span>
+                        </div>
+                        <div class="upload-preview" hidden></div>
+                    </div>
+                    <small class="field-error" data-err-for="landlord_permission_image"></small>
+                </div>
+            </fieldset>
+
+            <!-- STEP 3: Financial Background & Proof of Income -->
+            <fieldset class="wizard-step" data-step="3">
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="incomeSelect">Average Monthly Income <span class="req">*</span></label>
+                        <select id="incomeSelect" name="income" class="form-control" required>
+                            <option value="">Select</option>
+                            {% for opt in income_options %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+                        </select>
+                        <small class="field-error" data-err-for="income"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="incomeSource">Source of Income <span class="req">*</span></label>
+                        <input type="text" id="incomeSource" name="income_source" class="form-control" placeholder="e.g. Employment, Business, Allowance" minlength="2" maxlength="120" required>
+                        <small class="field-error" data-err-for="income_source"></small>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label for="incomeProof">Proof of Income <span class="req">*</span></label>
+                    <div class="upload-zone" data-upload-zone>
+                        <input type="file" id="incomeProof" name="income_proof" accept=".pdf,.jpg,.jpeg,.png,.webp" required>
+                        <div class="upload-zone__prompt">
+                            <i class="fa-solid fa-file-invoice-dollar"></i>
+                            <span>Upload payslip, COE, bank statement, or valid support letter (PDF, JPG, PNG, WEBP · max 5 MB)</span>
+                        </div>
+                        <div class="upload-preview" hidden></div>
+                    </div>
+                    <small class="field-error" data-err-for="income_proof"></small>
+                </div>
+            </fieldset>
+
+            <!-- STEP 4: Pet History & Daily Care Plan -->
+            <fieldset class="wizard-step" data-step="4">
+                <div class="form-group">
+                    <label>Have you ever owned a pet before? <span class="req">*</span></label>
+                    <div class="radio-row">
+                        <label class="radio-pill"><input type="radio" name="owned_before" value="Yes" required> Yes</label>
+                        <label class="radio-pill"><input type="radio" name="owned_before" value="No" required> No</label>
+                    </div>
+                    <small class="field-error" data-err-for="owned_before"></small>
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label for="sickPolicy">What do you do when your pet gets sick? <span class="req">*</span></label>
+                        <select id="sickPolicy" name="sick_policy" class="form-control" required>
+                            <option value="">Select</option>
+                            {% for opt in sick_policy_options %}<option value="{{ opt }}">{{ opt }}</option>{% endfor %}
+                        </select>
+                        <small class="field-error" data-err-for="sick_policy"></small>
+                    </div>
+                    <div class="form-group">
+                        <label for="aloneHours">Typical hours pet will be alone daily</label>
+                        <select id="aloneHours" name="daily_alone_hours" class="form-control">
+                            <option value="0–2 hrs">0–2 hrs</option>
+                            <option value="3–5 hrs" selected>3–5 hrs</option>
+                            <option value="6–8 hrs">6–8 hrs</option>
+                            <option value="8+ hrs">8+ hrs</option>
+                        </select>
+                    </div>
+                </div>
+            </fieldset>
+
+            <!-- STEP 5: Current Pets + Optional Photo / Vaccination Card -->
+            <fieldset class="wizard-step" data-step="5">
+                <div class="form-group">
+                    <label for="hasCurrentPets">Do you currently own other pets? <span class="req">*</span></label>
+                    <select id="hasCurrentPets" name="has_current_pets" class="form-control" required>
+                        <option value="No">No</option>
+                        <option value="Yes">Yes</option>
+                    </select>
+                </div>
+                <div id="currentPetsDetails" hidden>
+                    <div class="form-group">
+                        <label for="currentPetInfo">List your current pets &amp; vaccination status <span class="req">*</span></label>
+                        <textarea id="currentPetInfo" name="current_pet_info" class="form-control" rows="3" minlength="5" maxlength="1000" placeholder="Species, breed, age, temperament, and whether vaccinated/spayed..." disabled data-counter="curPetCount"></textarea>
+                        <div class="field-meta"><small class="field-error" data-err-for="current_pet_info"></small><small class="muted" id="curPetCount">0 / 1000</small></div>
+                    </div>
+                    <div class="form-group">
+                        <label for="currentPetsPhoto">Current Pets Photo / Vaccination Card <span class="muted">(Optional, recommended)</span></label>
+                        <div class="upload-zone" data-upload-zone>
+                            <input type="file" id="currentPetsPhoto" name="current_pets_photo" accept=".pdf,.jpg,.jpeg,.png,.webp" disabled>
+                            <div class="upload-zone__prompt">
+                                <i class="fa-solid fa-syringe"></i>
+                                <span>Upload a photo or vet card showing current pets are healthy (PDF/image · max 5 MB)</span>
+                            </div>
+                            <div class="upload-preview" hidden></div>
+                        </div>
+                        <small class="field-error" data-err-for="current_pets_photo"></small>
+                    </div>
+                </div>
+            </fieldset>
+
+            <!-- STEP 6: Veterinary Info -->
+            <fieldset class="wizard-step" data-step="6">
+                <div class="form-group">
+                    <label for="hasVetSelect">Do you currently have a trusted veterinarian? <span class="req">*</span></label>
+                    <select id="hasVetSelect" name="has_vet" class="form-control" required>
+                        <option value="">Select</option>
+                        <option value="No">No (I will select a partner vet)</option>
+                        <option value="Yes">Yes</option>
+                    </select>
+                    <small class="field-error" data-err-for="has_vet"></small>
+                </div>
+                <div class="form-group" id="vetClinicWrap" hidden>
+                    <label for="vetClinicInput">Veterinary Clinic Name <span class="req">*</span></label>
+                    <input type="text" id="vetClinicInput" name="vet_clinic" class="form-control" minlength="2" maxlength="160" placeholder="e.g. Parañaque Animal Care Clinic" disabled>
+                    <small class="field-error" data-err-for="vet_clinic"></small>
+                </div>
+            </fieldset>
+
+            <!-- STEP 7: Statement & Review -->
+            <fieldset class="wizard-step" data-step="7">
+                <div class="form-group">
+                    <label for="whyAdopt">Why do you want to adopt {{ pet.name }}? <span class="req">*</span></label>
+                    <textarea id="whyAdopt" name="why_adopt" class="form-control" rows="4" minlength="20" maxlength="2000" placeholder="Share your home routine, expectations, and why you feel you're a great match..." required data-counter="whyCount"></textarea>
+                    <div class="field-meta"><small class="field-error" data-err-for="why_adopt"></small><small class="muted" id="whyCount">0 / 2000 (min 20)</small></div>
+                </div>
+                <div class="summary-checklist" id="wizardDocSummary"></div>
+                <label class="checkbox-row mt-1">
+                    <input type="checkbox" name="home_visit_agreed" value="1" required>
+                    <span>I certify all answers and uploaded images are authentic, and I agree to follow-up welfare check-ins.</span>
+                </label>
+                <small class="field-error" data-err-for="home_visit_agreed"></small>
+            </fieldset>
+        </form>
+
+        <div class="wizard-footer">
+            <span class="muted small" id="draftStatus"><i class="fa-regular fa-floppy-disk"></i> Draft auto-saves locally</span>
+            <div class="btn-row">
+                <button type="button" class="btn btn-ghost" id="wizardPrevBtn" hidden>Previous</button>
+                <button type="button" class="btn btn-primary" id="wizardNextBtn">Next Step <i class="fa-solid fa-arrow-right"></i></button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

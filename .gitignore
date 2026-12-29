@@ -1,0 +1,18 @@
+# Environment & secrets
+.env
+*.env
+
+# Virtual environment & Python cache
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+
+# Persistent runtime data & user uploads — NEVER overwrite on deploy!
+instance/
+static/uploads/
+
+# OS / editor artifacts
+.DS_Store
+Thumbs.db
+.vscode/

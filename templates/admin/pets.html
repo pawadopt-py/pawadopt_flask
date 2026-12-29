@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}All Pets (Admin) — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <div class="page-header">
+        <div><span class="eyebrow">Administration</span><h1>All Pets</h1></div>
+        <span class="chip">{{ pets|length }} records</span>
+    </div>
+
+    <form method="get" class="card filter-bar">
+        <div class="input-icon-wrap flex-2">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search pet name or breed...">
+        </div>
+        <select name="status" class="form-control">
+            <option value="">All Statuses</option>
+            {% for st in ['Available','Pending','Adopted','Removed'] %}
+            <option value="{{ st }}" {{ 'selected' if status_filter == st }}>{{ st }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    </form>
+
+    <div class="card mt-2">
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Pet</th><th>Shelter</th><th>Status</th><th>Added</th><th class="text-right">Actions</th></tr></thead>
+                <tbody>
+                {% for pet in pets %}
+                <tr>
+                    <td>
+                        <div class="table-pet">
+                            <img src="{{ url_for('static', filename=pet.primary_photo) }}" alt="{{ pet.name }}" onerror="this.src='{{ url_for('static', filename='images/pet-placeholder.png') }}'">
+                            <div><strong>{{ pet.name }}</strong><br><small class="muted">{{ pet.species }} · {{ pet.breed or 'Mixed' }}</small></div>
+                        </div>
+                    </td>
+                    <td>{{ pet.shelter_user.display_name }}</td>
+                    <td><span class="badge {{ pet.status|status_class }}">{{ pet.status }}</span></td>
+                    <td class="small">{{ pet.created_at|fmt_dt('%b %d, %Y') }}</td>
+                    <td class="text-right">
+                        <a href="{{ url_for('pet_detail', pet_id=pet.pet_id) }}" class="btn btn-xs btn-ghost">View</a>
+                        <form method="post" action="{{ url_for('delete_pet', pet_id=pet.pet_id) }}" class="inline-form" data-confirm="Permanently delete {{ pet.name }} from the database?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="mode" value="hard">
+                            <button type="submit" class="btn btn-xs btn-ghost danger-link">Delete</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+{% endblock %}

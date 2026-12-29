@@ -1,0 +1,92 @@
+{% extends 'base.html' %}
+{% block title %}Appointments — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow">Meet &amp; Greet / Consultations</span>
+            <h1>Appointments</h1>
+        </div>
+    </div>
+
+    <section class="card">
+        <div class="card-head"><h2><i class="fa-solid fa-calendar-plus"></i> Schedule Appointment</h2></div>
+        {% if eligible_apps %}
+        <form method="post" action="{{ url_for('create_appointment') }}" class="form-stack">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-grid-4">
+                <div class="form-group">
+                    <label for="application_id">Application</label>
+                    <select id="application_id" name="application_id" class="form-control" required>
+                        {% for app in eligible_apps %}
+                        <option value="{{ app.application_id }}">#{{ app.application_id }} · {{ app.pet.name }} ({{ app.adopter.display_name }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="appointment_date">Date</label>
+                    <input type="date" id="appointment_date" name="appointment_date" min="{{ today }}" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="appointment_time">Time</label>
+                    <input type="time" id="appointment_time" name="appointment_time" class="form-control" required>
+                </div>
+                <div class="form-group">
+                    <label for="appointment_type">Type</label>
+                    <select id="appointment_type" name="appointment_type" class="form-control">
+                        <option>Veterinary Consultation</option>
+                        <option>Meet &amp; Greet</option>
+                        <option>Home Check Follow-Up</option>
+                        <option>Pet Release / Pickup</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-row-inline">
+                <input type="text" name="notes" class="form-control flex-2" placeholder="Instructions (e.g. bring valid ID, carrier, leash)...">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-calendar-plus"></i> Book Slot</button>
+            </div>
+        </form>
+        {% else %}
+        <div class="empty-inline">Mark at least one application as <strong>Under Review</strong>, <strong>Validated</strong>, or <strong>Approved</strong> to schedule an appointment.</div>
+        {% endif %}
+    </section>
+
+    <section class="card mt-2">
+        <div class="card-head"><h2>All Appointments</h2></div>
+        {% if appointments %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Pet &amp; Adopter</th><th>Type</th><th>When</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+                <tbody>
+                {% for ap in appointments %}
+                <tr>
+                    <td><strong>{{ ap.pet.name }}</strong><br><small class="muted">{{ ap.adopter.display_name }}</small></td>
+                    <td>{{ ap.appointment_type }}<br><small class="muted">{{ ap.notes or '' }}</small></td>
+                    <td>{{ ap.appointment_date.strftime('%b %d, %Y') }}<br><small class="muted">{{ ap.appointment_time.strftime('%I:%M %p') }}</small></td>
+                    <td><span class="badge {{ ap.status|status_class }}">{{ ap.status }}</span></td>
+                    <td class="text-right">
+                        <form method="post" action="{{ url_for('update_appointment_status', appt_id=ap.appointment_id) }}" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <select name="status" class="form-control form-control--xs" onchange="this.form.submit()">
+                                {% for s in ['SCHEDULED','CONFIRMED','COMPLETED','RESCHEDULED','CANCELLED'] %}
+                                <option value="{{ s }}" {{ 'selected' if ap.status == s }}>{{ s }}</option>
+                                {% endfor %}
+                            </select>
+                        </form>
+                        <form method="post" action="{{ url_for('delete_appointment', appt_id=ap.appointment_id) }}" class="inline-form" data-confirm="Delete this appointment?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-xs btn-ghost danger-link"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-inline">No appointments booked yet.</div>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}

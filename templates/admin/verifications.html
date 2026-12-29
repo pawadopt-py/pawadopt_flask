@@ -1,0 +1,116 @@
+{% extends 'base.html' %}
+{% block title %}Shelter Verifications — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow">Trust &amp; Safety</span>
+            <h1>Shelter Verifications</h1>
+        </div>
+        <div class="btn-row">
+            <a href="{{ url_for('admin_export_verifications_csv') }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+        </div>
+    </div>
+
+    <!-- Status Filter Pills -->
+    <div class="card filter-bar mb-1">
+        <a href="{{ url_for('admin_verifications') }}" class="btn btn-xs {{ 'btn-primary' if not status_filter else 'btn-ghost' }}">All ({{ counts.ALL }})</a>
+        <a href="{{ url_for('admin_verifications', status='PENDING') }}" class="btn btn-xs {{ 'btn-primary' if status_filter == 'PENDING' else 'btn-ghost' }}">Pending ({{ counts.PENDING }})</a>
+        <a href="{{ url_for('admin_verifications', status='UNDER_REVIEW') }}" class="btn btn-xs {{ 'btn-primary' if status_filter == 'UNDER_REVIEW' else 'btn-ghost' }}">Under Review ({{ counts.UNDER_REVIEW }})</a>
+        <a href="{{ url_for('admin_verifications', status='INFO_REQUESTED') }}" class="btn btn-xs {{ 'btn-primary' if status_filter == 'INFO_REQUESTED' else 'btn-ghost' }}">Info Requested ({{ counts.INFO_REQUESTED }})</a>
+        <a href="{{ url_for('admin_verifications', status='APPROVED') }}" class="btn btn-xs {{ 'btn-primary' if status_filter == 'APPROVED' else 'btn-ghost' }}">Approved ({{ counts.APPROVED }})</a>
+        <a href="{{ url_for('admin_verifications', status='REJECTED') }}" class="btn btn-xs {{ 'btn-primary' if status_filter == 'REJECTED' else 'btn-ghost' }}">Rejected ({{ counts.REJECTED }})</a>
+    </div>
+
+    {% if items %}
+    <div class="stack-cards">
+        {% for item in items %}
+        {% set s = item.user %}
+        {% set rec = item.rec %}
+        {% set d = item.data %}
+        {% set ch = item.checklist %}
+        <article class="card">
+            <div class="app-row-head">
+                <div>
+                    <h3>{{ d.get('shelter_name') or s.display_name }}
+                        <span class="badge {{ item.eff_status|status_class }}">{{ item.eff_status|replace('_', ' ') }}</span>
+                    </h3>
+                    <p class="muted small">@{{ s.username }} &middot; {{ s.email }} &middot; Joined {{ s.created_at|fmt_dt('%b %d, %Y') }}</p>
+                </div>
+                {% if rec and rec.reviewed_at %}
+                <span class="muted small">Reviewed {{ rec.reviewed_at|fmt_dt('%b %d, %Y') }}{% if rec.reviewer %} by {{ rec.reviewer.username }}{% endif %}</span>
+                {% endif %}
+            </div>
+
+            {% if d %}
+            <div class="screening-grid mt-1">
+                <div><span>Org Type</span><strong>{{ d.get('org_type', '—') }}</strong></div>
+                <div><span>Permit / Reg No.</span><strong>{{ d.get('registration_no', '—') }}</strong></div>
+                <div><span>Established / Capacity</span><strong>{{ d.get('year_established', '—') }} &middot; {{ d.get('capacity', '—') }} animals</strong></div>
+                <div><span>Representative</span><strong>{{ d.get('rep_name', '—') }} ({{ d.get('rep_position', '—') }})</strong></div>
+                <div><span>Contact</span><strong>{{ d.get('contact_email', '—') }} &middot; {{ d.get('phone', '—') }}</strong></div>
+                <div><span>Hours</span><strong>{{ d.get('operating_hours', '—') }}</strong></div>
+                <div><span>Location</span><strong>{{ d.get('address', '—') }} ({{ d.get('city', '—') }})</strong></div>
+                <div><span>Partner Clinic</span><strong>{{ d.get('emergency_partner', '—') }}</strong></div>
+            </div>
+            <div class="note-box mt-1">
+                <p class="small"><strong>Screening Policy:</strong> {{ d.get('screening_policy', '—') }}</p>
+                <p class="small mt-half"><strong>Medical Standard:</strong> {{ d.get('medical_standard', '—') }}</p>
+                <p class="small mt-half"><strong>Mission:</strong> {{ d.get('mission', '—') }}</p>
+            </div>
+            {% else %}
+            <div class="empty-inline mt-half"><em>This shelter has not yet submitted the full verification dossier and documents.</em></div>
+            {% endif %}
+
+            {% if d.get('documents') %}
+            <div class="mt-1">
+                <strong class="small"><i class="fa-solid fa-paperclip"></i> Private Verification Documents:</strong>
+                <div class="review-doc-grid mt-half">
+                    {% for dkey, meta in d.documents.items() %}
+                    <a href="{{ url_for('view_shelter_verification_file', user_id=s.user_id, doc_key=dkey) }}" target="_blank" class="review-doc-card">
+                        {% if meta.ext != 'pdf' %}
+                        <img src="{{ url_for('view_shelter_verification_file', user_id=s.user_id, doc_key=dkey) }}" alt="{{ meta.label }}" loading="lazy">
+                        {% else %}
+                        <div class="review-doc-pdf"><i class="fa-solid fa-file-pdf"></i><span>PDF</span></div>
+                        {% endif %}
+                        <span>{{ meta.label or dkey }}</span>
+                    </a>
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <form method="post" action="{{ url_for('admin_decide_verification', user_id=s.user_id) }}" class="form-stack mt-2">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div>
+                    <strong class="small">Verification Checklist:</strong>
+                    <div class="screening-grid mt-half">
+                        {% for key, label in shelter_checklist %}
+                        <label class="checkbox-row">
+                            <input type="checkbox" name="check_{{ key }}" value="1" {{ 'checked' if ch.get(key) }}>
+                            <span class="small">{{ label }}</span>
+                        </label>
+                        {% endfor %}
+                    </div>
+                </div>
+                <div class="review-action-bar">
+                    <input type="text" name="remarks" class="form-control flex-2" value="{{ rec.remarks if rec and rec.remarks else '' }}" placeholder="Remarks, feedback, or requested documents...">
+                    <select name="decision" class="form-control">
+                        <option value="PENDING" {{ 'selected' if item.eff_status == 'PENDING' }}>Pending</option>
+                        <option value="UNDER_REVIEW" {{ 'selected' if item.eff_status == 'UNDER_REVIEW' }}>Under Review</option>
+                        <option value="INFO_REQUESTED" {{ 'selected' if item.eff_status == 'INFO_REQUESTED' }}>Request Info</option>
+                        <option value="APPROVED" {{ 'selected' if item.eff_status == 'APPROVED' }}>Approve &amp; Verify</option>
+                        <option value="REJECTED" {{ 'selected' if item.eff_status == 'REJECTED' }}>Reject</option>
+                    </select>
+                    <button type="submit" class="btn btn-primary btn-sm">Save Decision</button>
+                </div>
+            </form>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-state"><i class="fa-solid fa-user-shield"></i><h3>No shelter verifications match this filter</h3></div>
+    {% endif %}
+</main>
+{% endblock %}

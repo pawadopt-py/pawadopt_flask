@@ -1,0 +1,211 @@
+{% extends 'base.html' %}
+{% block title %}Reports, Community & Exports — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow">Moderation, Users &amp; Objective Results</span>
+            <h1>Reports &amp; Data Center</h1>
+        </div>
+        <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="window.print()"><i class="fa-solid fa-print"></i> Print / PDF</button>
+            <a href="{{ url_for('admin_export_summary_csv') }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-chart-column"></i> Summary CSV</a>
+            <a href="{{ url_for('admin_export_community_csv') }}" class="btn btn-ghost btn-sm"><i class="fa-solid fa-comments"></i> Community CSV</a>
+            <a href="{{ url_for('admin_export_users_csv') }}" class="btn btn-ghost btn-sm"><i class="fa-solid fa-users"></i> Users CSV</a>
+            <a href="{{ url_for('admin_export_feedback_csv') }}" class="btn btn-ghost btn-sm"><i class="fa-solid fa-star"></i> Feedback CSV</a>
+        </div>
+    </div>
+
+    <!-- Objective Metrics Summary -->
+    <section class="stats-grid">
+        <div class="stat-card"><span class="stat-icon teal"><i class="fa-solid fa-users"></i></span><div><strong>{{ stats.users }}</strong><span>Users ({{ stats.adopters }} adopters · {{ stats.shelters }} shelters)</span></div></div>
+        <div class="stat-card"><span class="stat-icon green"><i class="fa-solid fa-percent"></i></span><div><strong>{{ stats.adoption_rate }}%</strong><span>Pet Adoption Rate</span></div></div>
+        <div class="stat-card"><span class="stat-icon blue"><i class="fa-solid fa-calendar-check"></i></span><div><strong>{{ stats.appointments }}</strong><span>Appointments ({{ stats.appts_completed }} done)</span></div></div>
+        <div class="stat-card"><span class="stat-icon amber"><i class="fa-solid fa-star"></i></span><div><strong>{{ stats.feedback_avg_rating }} / 5</strong><span>Avg Rating ({{ stats.feedback_count }} reviews)</span></div></div>
+        <div class="stat-card"><span class="stat-icon rose"><i class="fa-solid fa-flag"></i></span><div><strong>{{ stats.open_reports + stats.open_community_reports }}</strong><span>Open Reports</span></div></div>
+    </section>
+
+    <div class="grid-2">
+        <section class="card">
+            <div class="card-head"><h2><i class="fa-solid fa-flag"></i> System Issue Reports</h2></div>
+            {% if reports %}
+            <div class="stack-list">
+                {% for r in reports %}
+                <div class="list-block">
+                    <div class="card-head">
+                        <strong>{{ r.subject }}</strong>
+                        <span class="badge {{ r.status|status_class }}">{{ r.status }}</span>
+                    </div>
+                    <p class="muted small">{{ r.reporter.username }} ({{ r.reporter.role_label }}) &middot; {{ r.category }}</p>
+                    <p class="small mt-half">{{ r.details }}</p>
+                    <form method="post" action="{{ url_for('admin_resolve_report', report_id=r.report_id) }}" class="form-row-inline mt-half">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="text" name="admin_note" value="{{ r.admin_note or '' }}" class="form-control flex-2" placeholder="Admin note...">
+                        <select name="status" class="form-control">
+                            <option value="RESOLVED">Resolved</option>
+                            <option value="DISMISSED">Dismissed</option>
+                            <option value="PENDING">Pending</option>
+                        </select>
+                        <button type="submit" class="btn btn-xs btn-primary">Save</button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-inline">No issue reports submitted.</div>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <div class="card-head"><h2><i class="fa-solid fa-shield-halved"></i> Community Reports</h2></div>
+            {% if community_reports %}
+            <div class="stack-list">
+                {% for cr in community_reports %}
+                <div class="list-block">
+                    <div class="card-head">
+                        <strong>Post #{{ cr.post_id or '—' }}</strong>
+                        <span class="badge {{ cr.status|status_class }}">{{ cr.status }}</span>
+                    </div>
+                    <p class="small">Reason: {{ cr.reason }}</p>
+                    <p class="muted small">Reported by {{ cr.reporter.username }}</p>
+                    {% if cr.status == 'OPEN' %}
+                    <form method="post" action="{{ url_for('admin_resolve_community_report', report_id=cr.report_id) }}" class="btn-row mt-half">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" name="action" value="hide" class="btn btn-xs btn-danger">Hide Post</button>
+                        <button type="submit" name="action" value="resolve" class="btn btn-xs btn-primary">Mark Resolved</button>
+                        <button type="submit" name="action" value="dismiss" class="btn btn-xs btn-ghost">Dismiss</button>
+                    </form>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-inline">No community reports.</div>
+            {% endif %}
+        </section>
+    </div>
+
+    <!-- Full Community Posts Moderation Table -->
+    <section class="card mt-2">
+        <div class="card-head">
+            <h2><i class="fa-solid fa-comments"></i> Community Posts ({{ community_posts|length }} total &middot; {{ stats.community_comments }} comments)</h2>
+            <a href="{{ url_for('admin_export_community_csv') }}" class="btn btn-xs btn-ghost"><i class="fa-solid fa-download"></i> CSV</a>
+        </div>
+        {% if community_posts %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Title</th><th>Author</th><th>Type</th><th>Comments</th><th>Status</th><th class="text-right">Actions</th></tr></thead>
+                <tbody>
+                {% for post in community_posts %}
+                <tr>
+                    <td><strong>{{ post.title }}</strong><br><small class="muted">{{ post.body[:80] }}{{ '…' if post.body|length > 80 }}</small></td>
+                    <td>@{{ post.author.username }}<br><small class="muted">{{ post.author.role_label }}</small></td>
+                    <td><span class="chip">{{ post.post_type }}</span></td>
+                    <td>{{ post.comments|length }}</td>
+                    <td>
+                        {% if post.is_pinned %}<span class="badge badge-warning">Pinned</span>{% endif %}
+                        <span class="badge {{ 'badge-danger' if post.is_hidden else 'badge-success' }}">{{ 'Hidden' if post.is_hidden else 'Visible' }}</span>
+                    </td>
+                    <td class="text-right">
+                        <form method="post" action="{{ url_for('toggle_pin_post', post_id=post.post_id) }}" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-xs btn-ghost">{{ 'Unpin' if post.is_pinned else 'Pin' }}</button>
+                        </form>
+                        <form method="post" action="{{ url_for('toggle_hide_post', post_id=post.post_id) }}" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-xs btn-ghost">{{ 'Unhide' if post.is_hidden else 'Hide' }}</button>
+                        </form>
+                        <form method="post" action="{{ url_for('delete_community_post', post_id=post.post_id) }}" class="inline-form" data-confirm="Delete post '{{ post.title }}'?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-xs btn-ghost danger-link"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-inline">No community posts yet.</div>
+        {% endif %}
+    </section>
+
+    <div class="grid-2 mt-2">
+        <section class="card">
+            <div class="card-head">
+                <h2><i class="fa-solid fa-users"></i> Recent Accounts</h2>
+                <a href="{{ url_for('admin_export_users_csv') }}" class="btn btn-xs btn-ghost"><i class="fa-solid fa-download"></i> CSV</a>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>User</th><th>Role</th><th>Status</th><th>Joined</th></tr></thead>
+                    <tbody>
+                    {% for u in users[:10] %}
+                    <tr>
+                        <td><strong>{{ u.display_name }}</strong><br><small class="muted">{{ u.email }}</small></td>
+                        <td><span class="chip">{{ u.role_label }}</span></td>
+                        <td><span class="badge {{ 'badge-success' if u.is_active else 'badge-danger' }}">{{ 'Active' if u.is_active else 'Inactive' }}</span></td>
+                        <td class="small">{{ u.created_at|fmt_dt('%b %d, %Y') }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2><i class="fa-solid fa-user-xmark"></i> Account Deletion Requests</h2>
+            </div>
+            {% if deletions %}
+            <div class="stack-list">
+                {% for d in deletions %}
+                <div class="list-row">
+                    <div>
+                        <strong>{{ d.user.username if d.user else 'User #' ~ d.user_id }}</strong>
+                        <small class="muted">Scheduled {{ d.scheduled_for|fmt_dt('%b %d, %Y') }} &middot; {{ d.note or 'No reason' }}</small>
+                    </div>
+                    <span class="badge {{ d.status|status_class }}">{{ d.status }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-inline">No account deletion requests.</div>
+            {% endif %}
+        </section>
+    </div>
+
+    <section class="card mt-2">
+        <div class="card-head">
+            <h2><i class="fa-solid fa-star"></i> User Feedback &amp; Stories</h2>
+            <a href="{{ url_for('admin_export_feedback_csv') }}" class="btn btn-xs btn-ghost"><i class="fa-solid fa-download"></i> CSV</a>
+        </div>
+        {% if feedbacks %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Author</th><th>Rating</th><th>Title &amp; Message</th><th>Public</th><th></th></tr></thead>
+                <tbody>
+                {% for fb in feedbacks %}
+                <tr>
+                    <td>{{ fb.author.display_name }}</td>
+                    <td class="stars">{{ '★' * fb.rating }}</td>
+                    <td><strong>{{ fb.title }}</strong><br><small class="muted">{{ fb.message }}</small></td>
+                    <td><span class="badge {{ 'badge-teal' if fb.is_public else 'badge-muted' }}">{{ 'Yes' if fb.is_public else 'Private' }}</span></td>
+                    <td class="text-right">
+                        <form method="post" action="{{ url_for('delete_feedback', feedback_id=fb.feedback_id) }}" data-confirm="Delete this feedback?">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="btn btn-xs btn-ghost danger-link"><i class="fa-solid fa-trash"></i></button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-inline">No feedback entries yet.</div>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}

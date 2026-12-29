@@ -1,0 +1,485 @@
+{% extends 'base.html' %}
+{% block title %}PawAdopt — Landing{% endblock %}
+{% block body_class %}landing-body{% endblock %}
+
+{% block body %}
+<div class="landing-shell">
+    <!-- Decorative subtle paws -->
+    <i class="fa-solid fa-paw lp-bg-paw lp-bg-paw--1" aria-hidden="true"></i>
+    <i class="fa-solid fa-paw lp-bg-paw lp-bg-paw--2" aria-hidden="true"></i>
+
+    <!-- ══════════════ FIXED TOP BAR WITH INTEGRATED SECTION TABS ══════════════ -->
+    <header class="landing-nav">
+        <a href="{{ url_for('index') }}" class="brand-logo" data-tab-jump="home">
+            <span class="brand-paw">Paw</span><span class="brand-adopt">adopt</span>
+            <i class="fa-solid fa-paw brand-icon"></i>
+        </a>
+
+        <div class="landing-tabs" role="tablist" aria-label="Landing sections">
+            <button type="button" role="tab" class="landing-tab {{ 'active' if active_tab == 'home' }}" data-tab-target="home" aria-selected="{{ 'true' if active_tab == 'home' else 'false' }}">
+                <i class="fa-solid fa-house"></i><span>Home</span>
+            </button>
+            <button type="button" role="tab" class="landing-tab {{ 'active' if active_tab == 'pets' }}" data-tab-target="pets" aria-selected="{{ 'true' if active_tab == 'pets' else 'false' }}">
+                <i class="fa-solid fa-paw"></i><span>Pets</span>
+            </button>
+            <button type="button" role="tab" class="landing-tab {{ 'active' if active_tab == 'about' }}" data-tab-target="about" aria-selected="{{ 'true' if active_tab == 'about' else 'false' }}">
+                <i class="fa-solid fa-circle-info"></i><span>About</span>
+            </button>
+            <button type="button" role="tab" class="landing-tab {{ 'active' if active_tab == 'stories' }}" data-tab-target="stories" aria-selected="{{ 'true' if active_tab == 'stories' else 'false' }}">
+                <i class="fa-solid fa-heart"></i><span>Stories</span>
+            </button>
+            <button type="button" role="tab" class="landing-tab {{ 'active' if active_tab == 'vet' }}" data-tab-target="vet" aria-selected="{{ 'true' if active_tab == 'vet' else 'false' }}">
+                <i class="fa-solid fa-house-medical"></i><span>For Shelters</span>
+            </button>
+            {% if not current_user %}
+            <button type="button" role="tab" class="landing-tab landing-tab--auth {{ 'active' if active_tab == 'auth' }}" data-tab-target="auth" aria-selected="{{ 'true' if active_tab == 'auth' else 'false' }}">
+                <i class="fa-solid fa-right-to-bracket"></i><span>Sign In</span>
+            </button>
+            {% endif %}
+        </div>
+
+        <div class="landing-nav-right">
+            {% if current_user %}
+                <a href="{{ dashboard_url }}" class="btn btn-primary btn-sm">
+                    <i class="fa-solid fa-gauge-high"></i> Go to Dashboard
+                </a>
+            {% else %}
+                <button type="button" class="btn btn-primary btn-sm" data-tab-jump="auth" data-auth-switch="register">
+                    <i class="fa-solid fa-user-plus"></i> Join Now
+                </button>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- ══════════════ NON-SCROLLABLE TABBED STAGE ══════════════ -->
+    <main class="landing-stage" id="landingStage">
+
+        <!-- TAB 1: HOME / HERO -->
+        <section class="stage-panel {{ 'active' if active_tab == 'home' }}" id="panel-home" role="tabpanel">
+            <div class="split-card hero-split">
+                <div class="split-card__left">
+                    <span class="eyebrow">A Passion Project by PUPians and the PCVSO</span>
+                    <h1 class="hero-headline">{{ site.banner_title }}</h1>
+                    <p class="hero-copy">{{ site.banner_subtitle }}</p>
+                    <div class="btn-row">
+                        <button type="button" class="btn btn-primary btn-lg" data-tab-jump="pets">
+                            Explore Pets <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                        {% if current_user %}
+                        <a href="{{ dashboard_url }}" class="btn btn-ghost btn-lg">Open Dashboard</a>
+                        {% else %}
+                        <button type="button" class="btn btn-ghost btn-lg" data-tab-jump="auth" data-auth-switch="login">
+                            Sign In / Register
+                        </button>
+                        {% endif %}
+                    </div>
+                    <div class="hero-stats">
+                        <div class="hero-stat">
+                            <strong>{{ stats.available_pets }}</strong>
+                            <span>Available Pets</span>
+                        </div>
+                        <div class="hero-stat">
+                            <strong>{{ stats.adopted_pets }}</strong>
+                            <span>Adopted Homes</span>
+                        </div>
+                        <div class="hero-stat">
+                            <strong>{{ stats.shelters }}</strong>
+                            <span>Partner Shelters</span>
+                        </div>
+                        <div class="hero-stat">
+                            <strong>{{ stats.adopters }}</strong>
+                            <span>Adopters</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="split-card__right teal-surface">
+                    <div class="hero-banner-box">
+                        <img src="{{ url_for('static', filename='images/banner.png') }}"
+                             alt="PawAdopt rescued pets"
+                             onerror="this.style.display='none'">
+                    </div>
+                    <h3>Why PawAdopt?</h3>
+                    <div class="feature-pills">
+                        <div class="feature-pill"><i class="fa-solid fa-circle-check"></i> Verified pet &amp; medical profiles</div>
+                        <div class="feature-pill"><i class="fa-solid fa-shield-dog"></i> ID &amp; home-environment screening</div>
+                        <div class="feature-pill"><i class="fa-solid fa-calendar-check"></i> Built-in vet consultation scheduling</div>
+                        <div class="feature-pill"><i class="fa-solid fa-comments"></i> Direct adopter–shelter messaging</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: FEATURED PETS -->
+        <section class="stage-panel {{ 'active' if active_tab == 'pets' }}" id="panel-pets" role="tabpanel">
+            <div class="panel-header">
+                <div>
+                    <span class="eyebrow eyebrow--light">Featured Companions</span>
+                    <h2 class="text-white">Meet your next <em>best friend.</em></h2>
+                </div>
+                <div class="btn-row">
+                    {% if current_user and current_user.role == 'ADOPTER' %}
+                    <a href="{{ url_for('adopter_browse') }}" class="btn btn-light btn-sm">Browse All Pets <i class="fa-solid fa-arrow-right"></i></a>
+                    {% else %}
+                    <button type="button" class="btn btn-light btn-sm" data-tab-jump="auth" data-auth-switch="register">Sign Up to Apply <i class="fa-solid fa-arrow-right"></i></button>
+                    {% endif %}
+                </div>
+            </div>
+
+            {% if featured_pets %}
+            <div class="landing-pet-grid">
+                {% for pet in featured_pets %}
+                <article class="landing-pet-card">
+                    <div class="landing-pet-card__img">
+                        <img src="{{ url_for('static', filename=pet.primary_photo) }}"
+                             alt="{{ pet.name }}"
+                             onerror="this.src='{{ url_for('static', filename='images/pet-placeholder.png') }}'">
+                        <span class="badge badge-success landing-pet-card__badge">{{ pet.status }}</span>
+                    </div>
+                    <div class="landing-pet-card__body">
+                        <div class="landing-pet-card__title">
+                            <h3>{{ pet.name }}</h3>
+                            <span class="chip">{{ pet.species }}</span>
+                        </div>
+                        <p>{{ pet.breed or pet.species }} &middot; {{ pet.age_display }} &middot; {{ pet.sex }}</p>
+                        {% if current_user %}
+                        <a href="{{ url_for('pet_detail', pet_id=pet.pet_id) }}" class="link-inline">View &amp; Adopt <i class="fa-solid fa-arrow-right"></i></a>
+                        {% else %}
+                        <button type="button" class="link-inline" data-tab-jump="auth" data-auth-switch="login">Sign In to Apply <i class="fa-solid fa-arrow-right"></i></button>
+                        {% endif %}
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="panel-card empty-state">
+                <i class="fa-solid fa-paw"></i>
+                <h3>No pets listed yet</h3>
+                <p>Partner shelters can log in to publish rescued companions.</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- TAB 3: ABOUT US (with inner sub-tabs to stay compact & non-scrollable) -->
+        <section class="stage-panel {{ 'active' if active_tab == 'about' }}" id="panel-about" role="tabpanel">
+            <div class="panel-card about-stage-card">
+                <div class="about-stage-top">
+                    <div>
+                        <span class="eyebrow">About PawAdopt</span>
+                        <h2>Our story, team, and <em>purpose.</em></h2>
+                    </div>
+                    <div class="subtab-bar" role="tablist" aria-label="About sub-sections">
+                        <button type="button" class="subtab active" data-subtab="story">Our Story</button>
+                        <button type="button" class="subtab" data-subtab="team">The Team</button>
+                        <button type="button" class="subtab" data-subtab="flow">Flow &amp; Mission</button>
+                    </div>
+                </div>
+
+                <div class="subtab-panel active" id="subtab-story">
+                    <div class="about-two-col">
+                        <div>
+                            <p class="lead-quote">“What happens to the stray animals rescued by our local shelter when they have nowhere to go?”</p>
+                            <p class="muted-text">
+                                Every day, local animal shelters care for stray dogs and cats that need more than medical treatment — they need a safe, loving home. PawAdopt bridges that gap by connecting rescued companions with responsible adopters through a guided, transparent online process.
+                            </p>
+                        </div>
+                        <div class="teal-mini-box">
+                            <h4>Our Mission</h4>
+                            <ul>
+                                <li><i class="fa-solid fa-shield-dog"></i> Promote responsible pet adoption supported by real screening</li>
+                                <li><i class="fa-solid fa-notes-medical"></i> Provide verified health notes and medical certificates</li>
+                                <li><i class="fa-solid fa-house-heart"></i> Give every rescued animal a fair second chance</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="subtab-panel" id="subtab-team">
+                    <p class="muted-text mb-1">Initiated by four IT students from <strong>PUP Parañaque</strong> using technology to help rescued stray animals find loving families.</p>
+                    <div class="team-grid">
+                        <div class="team-card">
+                            <span class="chip">Project Leader</span>
+                            <h4>Mark Clarence Adlao</h4>
+                            <p>Guides project vision, coordinates teamwork, and keeps PawAdopt centered on animal welfare.</p>
+                        </div>
+                        <div class="team-card">
+                            <span class="chip">Main Developer</span>
+                            <h4>John Red Lopez</h4>
+                            <p>Architects and implements core platform features turning ideas into a working system.</p>
+                        </div>
+                        <div class="team-card">
+                            <span class="chip">Backup Developer</span>
+                            <h4>James Mathieu Paulite</h4>
+                            <p>Supports implementation, QA testing, and continuous feature refinements.</p>
+                        </div>
+                        <div class="team-card">
+                            <span class="chip">Troubleshooter</span>
+                            <h4>Martin Kenyon Tacda</h4>
+                            <p>Diagnoses bugs, resolves system issues, and keeps the platform smooth and dependable.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="subtab-panel" id="subtab-flow">
+                    <div class="flow-steps">
+                        <div class="flow-step">
+                            <span class="flow-num">01</span>
+                            <h4>Rescued</h4>
+                            <p>Partner shelters rescue strays and complete medical checkups and vaccinations.</p>
+                        </div>
+                        <div class="flow-step">
+                            <span class="flow-num">02</span>
+                            <h4>Discovered</h4>
+                            <p>Adopters browse verified profiles, save favorites, and message shelters with questions.</p>
+                        </div>
+                        <div class="flow-step">
+                            <span class="flow-num">03</span>
+                            <h4>Screened</h4>
+                            <p>Adopters submit the 7-step application with ID, income proof, and living-space photos.</p>
+                        </div>
+                        <div class="flow-step">
+                            <span class="flow-num">04</span>
+                            <h4>Adopted</h4>
+                            <p>After validation and vet meet-and-greet, rescued pets go home to loving families.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 4: COMMUNITY STORIES -->
+        <section class="stage-panel {{ 'active' if active_tab == 'stories' }}" id="panel-stories" role="tabpanel">
+            <div class="panel-header">
+                <div>
+                    <span class="eyebrow eyebrow--light">Community Feedback</span>
+                    <h2 class="text-white">Adoption <em>stories</em> from real families.</h2>
+                </div>
+                {% if current_user %}
+                <a href="{{ dashboard_url }}" class="btn btn-light btn-sm">Share Feedback <i class="fa-solid fa-pen"></i></a>
+                {% else %}
+                <button type="button" class="btn btn-light btn-sm" data-tab-jump="auth" data-auth-switch="login">Sign In to Share <i class="fa-solid fa-arrow-right"></i></button>
+                {% endif %}
+            </div>
+            {% if stories %}
+            <div class="stories-grid">
+                {% for s in stories %}
+                <article class="story-card">
+                    <div class="story-card__top">
+                        <span class="chip"><i class="fa-solid fa-heart"></i> Verified Story</span>
+                        <span class="stars" aria-label="{{ s.rating }} out of 5 stars">{{ '★' * s.rating }}{{ '☆' * (5 - s.rating) }}</span>
+                    </div>
+                    <h3>{{ s.title }}</h3>
+                    <p class="story-card__body">{{ s.message }}</p>
+                    <div class="story-card__foot">
+                        <strong>{{ s.author.display_name }}</strong>
+                        <span>{{ s.created_at.strftime('%b %d, %Y') }}</span>
+                    </div>
+                </article>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="panel-card empty-state">
+                <i class="fa-regular fa-comment-dots"></i>
+                <h3>No public stories yet</h3>
+                <p>Signed-in adopters can post public reviews from their dashboard.</p>
+            </div>
+            {% endif %}
+        </section>
+
+        <!-- TAB 5: FOR SHELTERS -->
+        <section class="stage-panel {{ 'active' if active_tab == 'vet' }}" id="panel-vet" role="tabpanel">
+            <div class="split-card vet-split">
+                <div class="split-card__left teal-surface">
+                    <span class="eyebrow eyebrow--light">For Shelters</span>
+                    <h2 class="text-white">Help them <em>find home.</em></h2>
+                    <p class="text-white-soft">
+                        Authorized shelters use PawAdopt to publish pet listings, verify adopters using attached IDs and living-space photos, schedule meet-and-greets, and maintain full audit trails.
+                    </p>
+                    <div class="btn-row">
+                        <button type="button" class="btn btn-light" data-tab-jump="auth" data-auth-switch="register" data-register-role="VETERINARY">
+                            Register Shelter <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                        <a href="{{ site.vet_portal_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-outline-light">
+                            Partner Shelter Page <i class="fa-solid fa-up-right-from-square"></i>
+                        </a>
+                    </div>
+                </div>
+                <div class="split-card__right">
+                    <span class="eyebrow">Shelter Toolkit</span>
+                    <h3>Everything your team needs in one dashboard</h3>
+                    <ul class="checklist">
+                        <li><i class="fa-solid fa-check"></i> Multi-photo pet listings + medical certificate PDFs</li>
+                        <li><i class="fa-solid fa-check"></i> Structured adoption review with private document previews</li>
+                        <li><i class="fa-solid fa-check"></i> Conflict-free appointment scheduling &amp; status updates</li>
+                        <li><i class="fa-solid fa-check"></i> Real-time adopter messaging &amp; notifications</li>
+                        <li><i class="fa-solid fa-check"></i> Admin-verified partner badge for public trust</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 6: INTEGRATED SIGN IN / REGISTER (NO SEPARATE LOGIN PAGE!) -->
+        {% if not current_user %}
+        <section class="stage-panel {{ 'active' if active_tab == 'auth' }}" id="panel-auth" role="tabpanel">
+            <div class="split-card auth-split">
+                <div class="split-card__left auth-form-col">
+                    <div class="auth-mode-switch" role="tablist" aria-label="Sign in or register">
+                        <button type="button" class="auth-mode-btn {{ 'active' if auth_mode == 'login' }}" data-auth-mode-btn="login">Sign In</button>
+                        <button type="button" class="auth-mode-btn {{ 'active' if auth_mode == 'register' }}" data-auth-mode-btn="register">Create Account</button>
+                    </div>
+
+                    <!-- SIGN IN FORM -->
+                    <form method="post" action="{{ url_for('auth_login') }}" class="auth-form {{ 'active' if auth_mode == 'login' }}" id="loginForm">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="next" value="{{ next_url }}">
+                        <input type="hidden" name="role" id="loginRoleInput" value="ADOPTER">
+
+                        <div class="role-toggle" id="loginRoleToggle">
+                            <button type="button" class="role-btn active" data-role="ADOPTER"><i class="fa-solid fa-dog"></i> Adopter</button>
+                            <button type="button" class="role-btn" data-role="SHELTER"><i class="fa-solid fa-house-medical"></i> Shelter</button>
+                            <button type="button" class="role-btn" data-role="ADMIN"><i class="fa-solid fa-shield-halved"></i> Admin</button>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="loginIdentifier">Email or Username</label>
+                            <div class="input-icon-wrap">
+                                <i class="fa-solid fa-user"></i>
+                                <input type="text" id="loginIdentifier" name="identifier" class="form-control" placeholder="you@example.com or username" required autocomplete="username">
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="loginPassword">Password</label>
+                            <div class="input-icon-wrap">
+                                <i class="fa-solid fa-lock"></i>
+                                <input type="password" id="loginPassword" name="password" class="form-control" placeholder="Enter your password" required autocomplete="current-password">
+                                <button type="button" class="eye-btn" data-toggle-pw="loginPassword" aria-label="Toggle password visibility"><i class="fa-regular fa-eye"></i></button>
+                            </div>
+                        </div>
+
+                        <label class="checkbox-row">
+                            <input type="checkbox" name="remember" value="1">
+                            <span>Keep me signed in for 7 days</span>
+                        </label>
+
+                        <button type="submit" class="btn btn-primary btn-block btn-lg">
+                            Sign In <i class="fa-solid fa-arrow-right"></i>
+                        </button>
+                    </form>
+
+                    <!-- REGISTER FORM -->
+                    <form method="post" action="{{ url_for('auth_register') }}" class="auth-form {{ 'active' if auth_mode == 'register' }}" id="registerForm" data-allowed-domains="{{ allowed_email_domains|join(',') }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="role" id="registerRoleInput" value="ADOPTER">
+
+                        <div class="role-toggle" id="registerRoleToggle">
+                            <button type="button" class="role-btn active" data-role="ADOPTER"><i class="fa-solid fa-dog"></i> Adopter</button>
+                            <button type="button" class="role-btn" data-role="VETERINARY"><i class="fa-solid fa-house-medical"></i> Shelter</button>
+                        </div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="regFullName" id="regNameLabel">Full Name</label>
+                                <input type="text" id="regFullName" name="full_name" class="form-control" placeholder="Juan Dela Cruz" minlength="2" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="regUsername">Username</label>
+                                <input type="text" id="regUsername" name="username" class="form-control" placeholder="juan_adopts" minlength="3" maxlength="32" pattern="[A-Za-z0-9_.-]{3,32}" required>
+                            </div>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="regEmail">Email Address</label>
+                            <input type="email" id="regEmail" name="email" class="form-control" placeholder="you@gmail.com" required>
+                            <small class="field-hint">Accepted providers: @gmail.com, @yahoo.com, @outlook.com, @proton.me, @icloud.com, @pawadopt.com, etc.</small>
+                            <small class="field-error" id="regEmailError"></small>
+                        </div>
+
+                        <div class="form-grid-2">
+                            <div class="form-group">
+                                <label for="regPassword">Password</label>
+                                <div class="input-icon-wrap">
+                                    <i class="fa-solid fa-lock"></i>
+                                    <input type="password" id="regPassword" name="password" class="form-control" placeholder="Min. 8 chars" minlength="8" required>
+                                    <button type="button" class="eye-btn" data-toggle-pw="regPassword" aria-label="Show password"><i class="fa-regular fa-eye"></i></button>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label for="regConfirm">Confirm Password</label>
+                                <input type="password" id="regConfirm" name="confirm_password" class="form-control" placeholder="Repeat password" minlength="8" required>
+                            </div>
+                        </div>
+                        <div class="pw-strength" id="pwStrengthBar" aria-hidden="true"><span></span></div>
+
+                        <label class="checkbox-row">
+                            <input type="checkbox" name="privacy_consent" value="1" required>
+                            <span>I agree to the <a href="#privacy-modal" class="link-inline" data-open-modal="privacy-modal">Privacy Policy</a> &amp; <a href="#terms-modal" class="link-inline" data-open-modal="terms-modal">Terms</a>.</span>
+                        </label>
+
+                        <p class="form-hint" id="vetPendingHint" hidden>
+                            <i class="fa-solid fa-circle-info"></i> Shelter accounts require admin verification before first sign-in.
+                        </p>
+
+                        <button type="submit" class="btn btn-primary btn-block">
+                            Create Account <i class="fa-solid fa-user-plus"></i>
+                        </button>
+                    </form>
+                </div>
+
+                <div class="split-card__right teal-surface auth-aside">
+                    <img src="{{ url_for('static', filename='images/logo.png') }}" alt="PawAdopt" class="auth-aside-logo" onerror="this.style.display='none'">
+                    <h3>Find a friend, give a home.</h3>
+                    <p class="text-white-soft">Browse verified companions, apply online, and change a life today.</p>
+                    <div class="feature-pills">
+                        <div class="feature-pill"><i class="fa-solid fa-dog"></i> <strong>Adopter:</strong> Browse, favorite, apply with docs &amp; track schedules</div>
+                        <div class="feature-pill"><i class="fa-solid fa-house-medical"></i> <strong>Shelter:</strong> Manage pets, review apps &amp; book consultations</div>
+                        <div class="feature-pill"><i class="fa-solid fa-shield-halved"></i> <strong>Admin:</strong> Verify shelters, monitor community &amp; export full reports</div>
+                    </div>
+                </div>
+            </div>
+        </section>
+        {% endif %}
+    </main>
+
+    <!-- ══════════════ COMPACT NON-SCROLLING FOOTER STRIP ══════════════ -->
+    <footer class="landing-footer">
+        <span>&copy; {{ now_year }} PawAdopt &middot; Give a Paw. Give a Home.</span>
+        <div class="landing-footer-links">
+            <button type="button" data-open-modal="privacy-modal">Privacy</button>
+            <button type="button" data-open-modal="terms-modal">Terms</button>
+            <button type="button" data-open-modal="contact-modal">Contact</button>
+        </div>
+    </footer>
+</div>
+
+<!-- Info Modals -->
+<div class="modal-backdrop" id="privacy-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+        <button type="button" class="modal-x" data-close-modal>&times;</button>
+        <span class="eyebrow">Privacy Policy</span>
+        <h3>How PawAdopt protects your data</h3>
+        <p>PawAdopt collects only the information needed for pet adoption screening, communication, and animal welfare coordination. Uploaded verification images (ID, proof of income, living space, landlord permission) are stored privately outside the public static folder and accessible only to authorized reviewers.</p>
+        <div class="modal-actions"><button type="button" class="btn btn-primary btn-sm" data-close-modal>Got it</button></div>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="terms-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+        <button type="button" class="modal-x" data-close-modal>&times;</button>
+        <span class="eyebrow">Terms &amp; Conditions</span>
+        <h3>Responsible use of PawAdopt</h3>
+        <p>All applicants agree to provide truthful information and genuine documents. Partner shelters and veterinarians review applications to ensure animal safety and may request follow-up visits or clarifications before approving an adoption.</p>
+        <div class="modal-actions"><button type="button" class="btn btn-primary btn-sm" data-close-modal>Close</button></div>
+    </div>
+</div>
+
+<div class="modal-backdrop" id="contact-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true">
+        <button type="button" class="modal-x" data-close-modal>&times;</button>
+        <span class="eyebrow">Contact Support</span>
+        <h3>Get in touch with PawAdopt</h3>
+        <p>Email: <a href="mailto:{{ site.support_email }}" class="link-inline">{{ site.support_email }}</a></p>
+        <p>Facebook: <a href="{{ site.support_facebook }}" target="_blank" rel="noopener noreferrer" class="link-inline">facebook.com/pawadopt.pup</a></p>
+        <div class="modal-actions"><button type="button" class="btn btn-primary btn-sm" data-close-modal>Close</button></div>
+    </div>
+</div>
+{% endblock %}

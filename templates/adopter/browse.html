@@ -1,0 +1,63 @@
+{% extends 'base.html' %}
+{% block title %}Browse Pets — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow">Adopt a Companion</span>
+            <h1>Browse Pets</h1>
+        </div>
+        <span class="chip">{{ pets|length }} result{{ '' if pets|length == 1 else 's' }}</span>
+    </div>
+
+    <form method="get" action="{{ url_for('adopter_browse') }}" class="card filter-bar">
+        <div class="input-icon-wrap flex-2">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="Search by name, breed, color, temperament...">
+        </div>
+        <select name="species" class="form-control">
+            <option value="">All Species</option>
+            <option value="Dog" {{ 'selected' if filters.species == 'Dog' }}>Dogs</option>
+            <option value="Cat" {{ 'selected' if filters.species == 'Cat' }}>Cats</option>
+            <option value="Other" {{ 'selected' if filters.species == 'Other' }}>Other</option>
+        </select>
+        <select name="size" class="form-control">
+            <option value="">All Sizes</option>
+            <option value="Small" {{ 'selected' if filters.size == 'Small' }}>Small</option>
+            <option value="Medium" {{ 'selected' if filters.size == 'Medium' }}>Medium</option>
+            <option value="Large" {{ 'selected' if filters.size == 'Large' }}>Large</option>
+        </select>
+        <select name="sex" class="form-control">
+            <option value="">Any Sex</option>
+            <option value="Male" {{ 'selected' if filters.sex == 'Male' }}>Male</option>
+            <option value="Female" {{ 'selected' if filters.sex == 'Female' }}>Female</option>
+        </select>
+        <select name="sort" class="form-control">
+            <option value="newest" {{ 'selected' if filters.sort == 'newest' }}>Newest</option>
+            <option value="youngest" {{ 'selected' if filters.sort == 'youngest' }}>Youngest</option>
+            <option value="oldest" {{ 'selected' if filters.sort == 'oldest' }}>Oldest</option>
+            <option value="name" {{ 'selected' if filters.sort == 'name' }}>Name A–Z</option>
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+        {% if filters.q or filters.species or filters.size or filters.sex %}
+        <a href="{{ url_for('adopter_browse') }}" class="btn btn-ghost btn-sm">Reset</a>
+        {% endif %}
+    </form>
+
+    {% if pets %}
+    <div class="pet-grid mt-2">
+        {% for pet in pets %}
+            {% include 'partials/pet_card.html' %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-state mt-2">
+        <i class="fa-solid fa-paw"></i>
+        <h3>No pets match your filters</h3>
+        <p>Try broadening your search or resetting the filters above.</p>
+        <a href="{{ url_for('adopter_browse') }}" class="btn btn-primary btn-sm">Clear Filters</a>
+    </div>
+    {% endif %}
+</main>
+{% endblock %}

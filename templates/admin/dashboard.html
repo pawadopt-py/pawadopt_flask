@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow">Administration</span>
+            <h1>System Overview &amp; Analytics</h1>
+        </div>
+        <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="window.print()"><i class="fa-solid fa-print"></i> Print Summary</button>
+            <a href="{{ url_for('admin_export_summary_csv') }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-chart-column"></i> Summary KPIs CSV</a>
+            <a href="{{ url_for('admin_export_full_json') }}" class="btn btn-ghost btn-sm"><i class="fa-solid fa-code"></i> Full JSON</a>
+        </div>
+    </div>
+
+    <!-- Primary KPI Row -->
+    <section class="stats-grid">
+        <div class="stat-card"><span class="stat-icon teal"><i class="fa-solid fa-users"></i></span><div><strong>{{ stats.users }}</strong><span>Total Users ({{ stats.active_users }} active)</span></div></div>
+        <div class="stat-card"><span class="stat-icon amber"><i class="fa-solid fa-user-shield"></i></span><div><strong>{{ stats.pending_shelters }}</strong><span>Pending Shelters</span></div></div>
+        <div class="stat-card"><span class="stat-icon green"><i class="fa-solid fa-paw"></i></span><div><strong>{{ stats.available_pets }} / {{ stats.pets }}</strong><span>Available Pets ({{ stats.adoption_rate }}% adopted)</span></div></div>
+        <div class="stat-card"><span class="stat-icon blue"><i class="fa-solid fa-file-signature"></i></span><div><strong>{{ stats.applications }}</strong><span>Applications ({{ stats.app_approval_rate }}% approved)</span></div></div>
+        <div class="stat-card"><span class="stat-icon rose"><i class="fa-solid fa-comments"></i></span><div><strong>{{ stats.community_posts }}</strong><span>Community Posts ({{ stats.community_comments }} comments)</span></div></div>
+    </section>
+
+    <!-- Objective Breakdowns Grid -->
+    <div class="grid-3 mb-1">
+        <section class="card">
+            <div class="card-head"><h3><i class="fa-solid fa-users-gear"></i> User Breakdown</h3><a href="{{ url_for('admin_users') }}" class="link-inline small">Manage</a></div>
+            <div class="kv-list">
+                <div><span>Adopters</span><strong>{{ stats.adopters }}</strong></div>
+                <div><span>Shelters (Approved)</span><strong>{{ stats.approved_shelters }} / {{ stats.shelters }}</strong></div>
+                <div><span>Administrators</span><strong>{{ stats.admins }}</strong></div>
+                <div><span>New Users (7 days)</span><strong>{{ stats.new_users_7d }}</strong></div>
+                <div><span>Inactive Accounts</span><strong>{{ stats.inactive_users }}</strong></div>
+                <div><span>Deletion Requests</span><strong>{{ stats.pending_deletions }}</strong></div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head"><h3><i class="fa-solid fa-paw"></i> Pets &amp; Outcomes</h3><a href="{{ url_for('admin_pets') }}" class="link-inline small">View all</a></div>
+            <div class="kv-list">
+                <div><span>Dogs / Cats</span><strong>{{ stats.dogs_count }} / {{ stats.cats_count }}</strong></div>
+                <div><span>Vaccinated</span><strong>{{ stats.vaccinated_pets }}</strong></div>
+                <div><span>Spayed / Neutered</span><strong>{{ stats.neutered_pets }}</strong></div>
+                <div><span>Pending / Adopted</span><strong>{{ stats.pending_pets }} / {{ stats.adopted_pets }}</strong></div>
+                <div><span>Applications (Open)</span><strong>{{ stats.apps_submitted + stats.apps_under_review + stats.apps_validated }}</strong></div>
+                <div><span>Appointments (Done)</span><strong>{{ stats.appts_completed }} / {{ stats.appointments }}</strong></div>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head"><h3><i class="fa-solid fa-star"></i> Community &amp; Trust</h3><a href="{{ url_for('admin_reports') }}" class="link-inline small">Reports</a></div>
+            <div class="kv-list">
+                <div><span>Avg Feedback Rating</span><strong class="stars">{{ stats.feedback_avg_rating }} / 5 ({{ stats.feedback_count }})</strong></div>
+                <div><span>Public Stories</span><strong>{{ stats.feedback_public }}</strong></div>
+                <div><span>Posts (Exp / Inq / Ann)</span><strong>{{ stats.posts_experience }} / {{ stats.posts_inquiry }} / {{ stats.posts_announcement }}</strong></div>
+                <div><span>Hidden Posts</span><strong>{{ stats.community_hidden }}</strong></div>
+                <div><span>Open Reports</span><strong>{{ stats.open_reports }} sys &middot; {{ stats.open_community_reports }} comm</strong></div>
+                <div><span>Direct Messages</span><strong>{{ stats.messages }} ({{ stats.conversations }} chats)</strong></div>
+            </div>
+        </section>
+    </div>
+
+    <!-- Data Export Center -->
+    <section class="card mt-2">
+        <div class="card-head">
+            <h2><i class="fa-solid fa-file-export"></i> Data Export Center (Objective Reports)</h2>
+            <span class="chip">CSV &amp; JSON</span>
+        </div>
+        <div class="export-grid">
+            <a href="{{ url_for('admin_export_summary_csv') }}" class="export-tile">
+                <i class="fa-solid fa-chart-pie"></i><div><strong>Summary Statistics</strong><small>All KPIs &amp; rates (.csv)</small></div>
+            </a>
+            <a href="{{ url_for('admin_export_users_csv') }}" class="export-tile">
+                <i class="fa-solid fa-users"></i><div><strong>Users Dataset</strong><small>Roles, status &amp; activity (.csv)</small></div>
+            </a>
+            <a href="{{ url_for('admin_export_pets_csv') }}" class="export-tile">
+                <i class="fa-solid fa-paw"></i><div><strong>Pets Dataset</strong><small>Health, status &amp; interest (.csv)</small></div>
+            </a>
+            <a href="{{ url_for('admin_export_reports_csv') }}" class="export-tile">
+                <i class="fa-solid fa-file-signature"></i><div><strong>Applications Report</strong><small>Screening &amp; decisions (.csv)</small></div>
+            </a>
+            <a href="{{ url_for('admin_export_appointments_csv') }}" class="export-tile">
+                <i class="fa-solid fa-calendar-check"></i><div><strong>Appointments</strong><small>Schedules &amp; status (.csv)</small></div>
+            </a>
+            <a href="{{ url_for('admin_export_community_csv') }}" class="export-tile">
+                <i class="fa-solid fa-comments"></i><div><strong>Community Posts</strong><small>Types, comments &amp; reports (.csv)</small></div>
+            </a>
+            <a href="{{ url_for('admin_export_feedback_csv') }}" class="export-tile">
+                <i class="fa-solid fa-star"></i><div><strong>Feedback &amp; Ratings</strong><small>Scores &amp; stories (.csv)</small></div>
+            </a>
+            <a href="{{ url_for('admin_export_audit_csv') }}" class="export-tile">
+                <i class="fa-solid fa-clock-rotate-left"></i><div><strong>Audit Logs</strong><small>Full action trail (.csv)</small></div>
+            </a>
+            <a href="{{ url_for('admin_export_verifications_csv') }}" class="export-tile">
+                <i class="fa-solid fa-user-shield"></i><div><strong>Shelter Verifications</strong><small>Permits, checklists &amp; status (.csv)</small></div>
+            </a>
+            <a href="{{ url_for('admin_export_full_json') }}" class="export-tile">
+                <i class="fa-solid fa-brackets-curly"></i><div><strong>Analytics Snapshot</strong><small>Sanitized structured (.json)</small></div>
+            </a>
+        </div>
+    </section>
+
+    <div class="grid-2 mt-2">
+        <section class="card">
+            <div class="card-head">
+                <h2><i class="fa-solid fa-clock-rotate-left"></i> Recent Activity ({{ stats.audit_logs_7d }} in 7d)</h2>
+                <a href="{{ url_for('admin_audit_logs') }}" class="link-inline">All logs</a>
+            </div>
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>User</th><th>Action</th><th>Details</th><th>Time</th></tr></thead>
+                    <tbody>
+                    {% for log in recent_logs %}
+                    <tr>
+                        <td><strong>{{ log.username or 'guest' }}</strong><br><small class="muted">{{ log.role }}</small></td>
+                        <td><span class="chip">{{ log.action }}</span></td>
+                        <td class="small">{{ log.details }}</td>
+                        <td class="small muted">{{ log.created_at|fmt_dt('%b %d %H:%M') }}</td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2><i class="fa-solid fa-sliders"></i> Landing Site Content</h2>
+            </div>
+            <form method="post" action="{{ url_for('admin_update_site_content') }}" class="form-stack mb-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label>Content Key</label>
+                    <input type="text" name="content_key" class="form-control" placeholder="e.g. homepage_banner_title" required>
+                </div>
+                <div class="form-group">
+                    <label>Value</label>
+                    <textarea name="content_value" class="form-control" rows="2" placeholder="Text to display..." required></textarea>
+                </div>
+                <button type="submit" class="btn btn-primary btn-sm">Save / Update</button>
+            </form>
+            <div class="stack-list">
+                {% for item in site_items %}
+                <div class="list-row">
+                    <div>
+                        <strong class="small">{{ item.content_key }}</strong>
+                        <p class="muted small">{{ item.content_value[:90] }}{{ '…' if item.content_value|length > 90 }}</p>
+                    </div>
+                    <form method="post" action="{{ url_for('admin_delete_site_content') }}" data-confirm="Delete key '{{ item.content_key }}'?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="hidden" name="content_key" value="{{ item.content_key }}">
+                        <button type="submit" class="btn btn-xs btn-ghost danger-link"><i class="fa-solid fa-trash"></i></button>
+                    </form>
+                </div>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+</main>
+{% endblock %}

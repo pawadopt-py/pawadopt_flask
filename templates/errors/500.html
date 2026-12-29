@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}500 Server Error — PawAdopt{% endblock %}
+{% block body %}
+<main class="page-shell page-shell--narrow">
+    <div class="card empty-state">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <h1>500 — Something Went Wrong</h1>
+        <p>An unexpected error occurred. Our team can review the issue via the report form.</p>
+        <a href="{{ dashboard_url }}" class="btn btn-primary btn-sm">Return Home</a>
+    </div>
+</main>
+{% endblock %}

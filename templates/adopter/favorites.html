@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+{% block title %}Saved Favorites — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow">Your Shortlist</span>
+            <h1>Saved Favorites</h1>
+        </div>
+        <a href="{{ url_for('adopter_browse') }}" class="btn btn-ghost btn-sm"><i class="fa-solid fa-magnifying-glass"></i> Browse More</a>
+    </div>
+
+    {% if pets %}
+    <div class="pet-grid">
+        {% for pet in pets %}
+            {% include 'partials/pet_card.html' %}
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-state">
+        <i class="fa-regular fa-heart"></i>
+        <h3>No saved pets yet</h3>
+        <p>Tap the heart icon on any pet card while browsing to save them here for later.</p>
+        <a href="{{ url_for('adopter_browse') }}" class="btn btn-primary btn-sm">Browse Pets</a>
+    </div>
+    {% endif %}
+</main>
+{% endblock %}

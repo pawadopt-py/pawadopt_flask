@@ -1,0 +1,41 @@
+{% extends 'base.html' %}
+{% block title %}Customize Display — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell page-shell--narrow">
+    <div class="page-header">
+        <div><span class="eyebrow">Quality of Life</span><h1>Customize Display</h1></div>
+    </div>
+
+    <form method="post" class="card form-stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-grid-3">
+            <div class="form-group">
+                <label for="theme">Theme</label>
+                <select id="theme" name="theme" class="form-control">
+                    <option value="light" {{ 'selected' if pref.theme == 'light' }}>Light</option>
+                    <option value="dark" {{ 'selected' if pref.theme == 'dark' }}>Dark</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="accent_color">Accent Color</label>
+                <input type="color" id="accent_color" name="accent_color" class="form-control form-control--color" value="{{ pref.accent_color or '#0c806c' }}">
+            </div>
+            <div class="form-group">
+                <label for="density">Spacing Density</label>
+                <select id="density" name="density" class="form-control">
+                    <option value="comfortable" {{ 'selected' if pref.density == 'comfortable' }}>Comfortable</option>
+                    <option value="compact" {{ 'selected' if pref.density == 'compact' }}>Compact</option>
+                </select>
+            </div>
+        </div>
+        <div class="form-grid-2">
+            <label class="checkbox-row"><input type="checkbox" name="show_greeting" value="1" {{ 'checked' if pref.show_greeting }}><span>Show welcome greeting on dashboard</span></label>
+            <label class="checkbox-row"><input type="checkbox" name="large_text" value="1" {{ 'checked' if pref.large_text }}><span>Enable larger readable text</span></label>
+        </div>
+        <div class="text-right">
+            <button type="submit" class="btn btn-primary"><i class="fa-solid fa-floppy-disk"></i> Save Preferences</button>
+        </div>
+    </form>
+</main>
+{% endblock %}

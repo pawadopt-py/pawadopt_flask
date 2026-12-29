@@ -1,0 +1,278 @@
+{% extends 'base.html' %}
+{% block title %}Shelter Verification — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell page-shell--narrow">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow">Trust &amp; Compliance</span>
+            <h1>Shelter Verification</h1>
+        </div>
+        <span class="badge {{ ver.status|status_class }}">{{ ver.status|replace('_', ' ') }}</span>
+    </div>
+
+    <!-- Status Summary Card -->
+    <section class="card mb-1">
+        {% if ver.status == 'APPROVED' %}
+            <div class="info-callout">
+                <strong><i class="fa-solid fa-circle-check"></i> Your shelter is verified!</strong>
+                <p class="small">You have full access to publish pet listings, review applications, and schedule appointments. Keep your verification documents up to date below.</p>
+            </div>
+        {% elif ver.status == 'INFO_REQUESTED' %}
+            <div class="note-box">
+                <strong><i class="fa-solid fa-circle-info"></i> Additional Information Requested</strong>
+                <p class="small">{{ ver.remarks or 'An administrator requested updates to your verification dossier before approval.' }}</p>
+            </div>
+        {% elif ver.status == 'UNDER_REVIEW' %}
+            <div class="info-callout">
+                <strong><i class="fa-solid fa-hourglass-half"></i> Verification Under Review</strong>
+                <p class="small">An administrator is currently inspecting your organization details and uploaded documents.</p>
+            </div>
+        {% elif ver.status == 'REJECTED' %}
+            <div class="wizard-error-banner">
+                <strong>Verification Declined</strong>
+                <p class="small">{{ ver.remarks or 'Please review your information, upload corrected documents, and resubmit.' }}</p>
+            </div>
+        {% else %}
+            <p class="muted small">
+                Complete the 5-step verification dossier below — similar to our adopter screening process — so administrators can confirm your shelter is legitimate and safe.
+                All uploaded documents are stored <strong>privately outside the public static folder</strong> and visible only to you and PawAdopt administrators.
+            </p>
+        {% endif %}
+
+        {% if checklist %}
+        <div class="mt-1">
+            <strong class="small">Admin Review Checklist:</strong>
+            <div class="tag-row mt-half">
+                {% for key, label in shelter_checklist %}
+                <span class="badge {{ 'badge-success' if checklist.get(key) else 'badge-muted' }}">
+                    {{ '✓' if checklist.get(key) else '○' }} {{ label }}
+                </span>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
+    <!-- Multi-Step Verification Form -->
+    <form method="post"
+          action="{{ url_for('shelter_verification') }}"
+          enctype="multipart/form-data"
+          class="card form-stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <!-- Step 1 -->
+        <div>
+            <h2><i class="fa-solid fa-building-shield"></i> 1. Organization &amp; Representative</h2>
+            <div class="form-grid-2 mt-half">
+                <div class="form-group">
+                    <label for="shelter_name">Shelter Name <span class="req">*</span></label>
+                    <input type="text" id="shelter_name" name="shelter_name" class="form-control"
+                           value="{{ data.get('shelter_name') or (current_user.shelter_profile.shelter_name if current_user.shelter_profile else '') }}" required>
+                    {% if errors.get('shelter_name') %}<small class="field-error">{{ errors.shelter_name }}</small>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label for="org_type">Organization Type <span class="req">*</span></label>
+                    <select id="org_type" name="org_type" class="form-control" required>
+                        <option value="">Select type…</option>
+                        {% for opt in org_type_options %}
+                        <option value="{{ opt }}" {{ 'selected' if data.get('org_type') == opt }}>{{ opt }}</option>
+                        {% endfor %}
+                    </select>
+                    {% if errors.get('org_type') %}<small class="field-error">{{ errors.org_type }}</small>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-grid-3 mt-half">
+                <div class="form-group">
+                    <label for="registration_no">SEC / DTI / LGU Permit No. <span class="req">*</span></label>
+                    <input type="text" id="registration_no" name="registration_no" class="form-control"
+                           value="{{ data.get('registration_no', '') }}" placeholder="e.g. LGU-PQ-2026-014" required>
+                    {% if errors.get('registration_no') %}<small class="field-error">{{ errors.registration_no }}</small>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label for="year_established">Year Established <span class="req">*</span></label>
+                    <input type="number" id="year_established" name="year_established" class="form-control"
+                           min="1900" max="2026" value="{{ data.get('year_established', 2024) }}" required>
+                    {% if errors.get('year_established') %}<small class="field-error">{{ errors.year_established }}</small>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label for="phone">Official Mobile <span class="req">*</span></label>
+                    <input type="tel" id="phone" name="phone" class="form-control"
+                           value="{{ data.get('phone') or (current_user.shelter_profile.phone if current_user.shelter_profile else '') }}" placeholder="09171234567" required>
+                    {% if errors.get('phone') %}<small class="field-error">{{ errors.phone }}</small>{% endif %}
+                </div>
+            </div>
+
+            <div class="form-grid-3 mt-half">
+                <div class="form-group">
+                    <label for="rep_name">Authorized Representative <span class="req">*</span></label>
+                    <input type="text" id="rep_name" name="rep_name" class="form-control"
+                           value="{{ data.get('rep_name', '') }}" required>
+                    {% if errors.get('rep_name') %}<small class="field-error">{{ errors.rep_name }}</small>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label for="rep_position">Position / Title <span class="req">*</span></label>
+                    <input type="text" id="rep_position" name="rep_position" class="form-control"
+                           value="{{ data.get('rep_position', '') }}" placeholder="e.g. Director / Coordinator" required>
+                    {% if errors.get('rep_position') %}<small class="field-error">{{ errors.rep_position }}</small>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label for="contact_email">Official Email <span class="req">*</span></label>
+                    <input type="email" id="contact_email" name="contact_email" class="form-control"
+                           value="{{ data.get('contact_email') or current_user.email }}" required>
+                    {% if errors.get('contact_email') %}<small class="field-error">{{ errors.contact_email }}</small>{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <hr class="menu-divider">
+
+        <!-- Step 2 -->
+        <div>
+            <h2><i class="fa-solid fa-location-dot"></i> 2. Location &amp; Operations</h2>
+            <div class="form-group mt-half">
+                <label for="address">Complete Facility Address <span class="req">*</span></label>
+                <textarea id="address" name="address" class="form-control" rows="2" minlength="10" required>{{ data.get('address') or (current_user.shelter_profile.address if current_user.shelter_profile else '') }}</textarea>
+                {% if errors.get('address') %}<small class="field-error">{{ errors.address }}</small>{% endif %}
+            </div>
+            <div class="form-grid-4 mt-half">
+                <div class="form-group">
+                    <label for="city">City <span class="req">*</span></label>
+                    <input type="text" id="city" name="city" class="form-control"
+                           value="{{ data.get('city') or (current_user.shelter_profile.city if current_user.shelter_profile else '') }}" required>
+                    {% if errors.get('city') %}<small class="field-error">{{ errors.city }}</small>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label for="operating_hours">Operating Hours <span class="req">*</span></label>
+                    <input type="text" id="operating_hours" name="operating_hours" class="form-control"
+                           value="{{ data.get('operating_hours', '') }}" placeholder="Mon–Sat 9AM–5PM" required>
+                    {% if errors.get('operating_hours') %}<small class="field-error">{{ errors.operating_hours }}</small>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label for="capacity">Animal Capacity <span class="req">*</span></label>
+                    <input type="number" id="capacity" name="capacity" class="form-control"
+                           min="1" max="5000" value="{{ data.get('capacity', 25) }}" required>
+                    {% if errors.get('capacity') %}<small class="field-error">{{ errors.capacity }}</small>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label for="website">Website / FB URL</label>
+                    <input type="url" id="website" name="website" class="form-control"
+                           value="{{ data.get('website') or (current_user.shelter_profile.website if current_user.shelter_profile else '') }}" placeholder="https://...">
+                    {% if errors.get('website') %}<small class="field-error">{{ errors.website }}</small>{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <hr class="menu-divider">
+
+        <!-- Step 3 -->
+        <div>
+            <h2><i class="fa-solid fa-heart-pulse"></i> 3. Animal Welfare &amp; Screening Policies</h2>
+            <div class="form-grid-2 mt-half">
+                <div class="form-group">
+                    <label for="screening_policy">How do you screen adopters? <span class="req">*</span></label>
+                    <textarea id="screening_policy" name="screening_policy" class="form-control" rows="2" minlength="15" required placeholder="e.g. Review valid ID, home photo, interview & follow-up check...">{{ data.get('screening_policy', '') }}</textarea>
+                    {% if errors.get('screening_policy') %}<small class="field-error">{{ errors.screening_policy }}</small>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label for="medical_standard">Vaccination &amp; Medical Standard <span class="req">*</span></label>
+                    <textarea id="medical_standard" name="medical_standard" class="form-control" rows="2" minlength="10" required placeholder="e.g. Deworming, anti-rabies, core vaccines prior to release...">{{ data.get('medical_standard', '') }}</textarea>
+                    {% if errors.get('medical_standard') %}<small class="field-error">{{ errors.medical_standard }}</small>{% endif %}
+                </div>
+            </div>
+            <div class="form-grid-2 mt-half">
+                <div class="form-group">
+                    <label for="emergency_partner">Partner Animal Clinic / Licensed Vet <span class="req">*</span></label>
+                    <input type="text" id="emergency_partner" name="emergency_partner" class="form-control"
+                           value="{{ data.get('emergency_partner', '') }}" placeholder="Clinic or vet name" required>
+                    {% if errors.get('emergency_partner') %}<small class="field-error">{{ errors.emergency_partner }}</small>{% endif %}
+                </div>
+                <div class="form-group">
+                    <label for="mission">Mission &amp; Rescue Summary <span class="req">*</span></label>
+                    <textarea id="mission" name="mission" class="form-control" rows="2" minlength="20" required>{{ data.get('mission') or (current_user.shelter_profile.description if current_user.shelter_profile else '') }}</textarea>
+                    {% if errors.get('mission') %}<small class="field-error">{{ errors.mission }}</small>{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <hr class="menu-divider">
+
+        <!-- Step 4: Private Verification Documents -->
+        <div>
+            <h2><i class="fa-solid fa-file-shield"></i> 4. Verification Documents (Private &amp; Magic-Byte Checked)</h2>
+            <div class="form-grid-2 mt-half">
+                <div class="form-group">
+                    <label>Representative Valid Government ID {% if 'rep_id_image' not in docs %}<span class="req">*</span>{% endif %}</label>
+                    <div class="upload-zone" data-upload-zone>
+                        <input type="file" name="rep_id_image" accept=".jpg,.jpeg,.png,.webp" {{ 'required' if 'rep_id_image' not in docs }}>
+                        <div class="upload-zone__prompt"><i class="fa-solid fa-id-card"></i><span>JPG, PNG, WEBP · max 5 MB</span></div>
+                        <div class="upload-preview" hidden></div>
+                    </div>
+                    {% if 'rep_id_image' in docs %}
+                    <a href="{{ url_for('view_shelter_verification_file', user_id=current_user.user_id, doc_key='rep_id_image') }}" target="_blank" class="link-inline small"><i class="fa-solid fa-eye"></i> Uploaded: {{ docs.rep_id_image.original_name }}</a>
+                    {% endif %}
+                    {% if errors.get('rep_id_image') %}<small class="field-error">{{ errors.rep_id_image }}</small>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label>Shelter / Premises Photo {% if 'facility_photo' not in docs %}<span class="req">*</span>{% endif %}</label>
+                    <div class="upload-zone" data-upload-zone>
+                        <input type="file" name="facility_photo" accept=".jpg,.jpeg,.png,.webp" {{ 'required' if 'facility_photo' not in docs }}>
+                        <div class="upload-zone__prompt"><i class="fa-solid fa-house-medical"></i><span>Clear photo of shelter area · max 5 MB</span></div>
+                        <div class="upload-preview" hidden></div>
+                    </div>
+                    {% if 'facility_photo' in docs %}
+                    <a href="{{ url_for('view_shelter_verification_file', user_id=current_user.user_id, doc_key='facility_photo') }}" target="_blank" class="link-inline small"><i class="fa-solid fa-eye"></i> Uploaded: {{ docs.facility_photo.original_name }}</a>
+                    {% endif %}
+                    {% if errors.get('facility_photo') %}<small class="field-error">{{ errors.facility_photo }}</small>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label>SEC / DTI / LGU Permit or Registration {% if 'registration_doc' not in docs %}<span class="req">*</span>{% endif %}</label>
+                    <div class="upload-zone" data-upload-zone>
+                        <input type="file" name="registration_doc" accept=".pdf,.jpg,.jpeg,.png,.webp" {{ 'required' if 'registration_doc' not in docs }}>
+                        <div class="upload-zone__prompt"><i class="fa-solid fa-file-contract"></i><span>PDF or image · max 5 MB</span></div>
+                        <div class="upload-preview" hidden></div>
+                    </div>
+                    {% if 'registration_doc' in docs %}
+                    <a href="{{ url_for('view_shelter_verification_file', user_id=current_user.user_id, doc_key='registration_doc') }}" target="_blank" class="link-inline small"><i class="fa-solid fa-eye"></i> Uploaded: {{ docs.registration_doc.original_name }}</a>
+                    {% endif %}
+                    {% if errors.get('registration_doc') %}<small class="field-error">{{ errors.registration_doc }}</small>{% endif %}
+                </div>
+
+                <div class="form-group">
+                    <label>Partner Clinic Endorsement <span class="muted">(Optional, recommended)</span></label>
+                    <div class="upload-zone" data-upload-zone>
+                        <input type="file" name="vet_endorsement_doc" accept=".pdf,.jpg,.jpeg,.png,.webp">
+                        <div class="upload-zone__prompt"><i class="fa-solid fa-notes-medical"></i><span>PDF or image · max 5 MB</span></div>
+                        <div class="upload-preview" hidden></div>
+                    </div>
+                    {% if 'vet_endorsement_doc' in docs %}
+                    <a href="{{ url_for('view_shelter_verification_file', user_id=current_user.user_id, doc_key='vet_endorsement_doc') }}" target="_blank" class="link-inline small"><i class="fa-solid fa-eye"></i> Uploaded: {{ docs.vet_endorsement_doc.original_name }}</a>
+                    {% endif %}
+                    {% if errors.get('vet_endorsement_doc') %}<small class="field-error">{{ errors.vet_endorsement_doc }}</small>{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <hr class="menu-divider">
+
+        <!-- Step 5: Consent & Pledge -->
+        <div>
+            <h2><i class="fa-solid fa-signature"></i> 5. Declarations &amp; Submit</h2>
+            <label class="checkbox-row mt-half">
+                <input type="checkbox" name="verification_consent" value="1" required {{ 'checked' if data.get('verification_consent') }}>
+                <span>I consent to PawAdopt administrators reviewing these details and private documents solely to verify shelter legitimacy.</span>
+            </label>
+            <label class="checkbox-row mt-half">
+                <input type="checkbox" name="welfare_pledge" value="1" required {{ 'checked' if data.get('welfare_pledge') }}>
+                <span>I pledge to uphold humane care, honest pet profiles, and responsible adoption screening for every rescued animal listed.</span>
+            </label>
+            <div class="text-right mt-1">
+                <button type="submit" class="btn btn-primary btn-lg"><i class="fa-solid fa-paper-plane"></i> Submit Verification Dossier</button>
+            </div>
+        </div>
+    </form>
+</main>
+{% endblock %}

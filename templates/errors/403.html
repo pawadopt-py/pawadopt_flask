@@ -1,0 +1,12 @@
+{% extends 'base.html' %}
+{% block title %}403 Forbidden — PawAdopt{% endblock %}
+{% block body %}
+<main class="page-shell page-shell--narrow">
+    <div class="card empty-state">
+        <i class="fa-solid fa-lock"></i>
+        <h1>403 — Access Restricted</h1>
+        <p>You do not have permission to view this page.</p>
+        <a href="{{ dashboard_url }}" class="btn btn-primary btn-sm">Return Home</a>
+    </div>
+</main>
+{% endblock %}

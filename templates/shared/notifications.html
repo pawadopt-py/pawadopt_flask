@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+{% block title %}Notifications — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell page-shell--narrow">
+    <div class="page-header">
+        <div><span class="eyebrow">Activity Alerts</span><h1>Notifications</h1></div>
+        {% if notifications %}
+        <form method="post" action="{{ url_for('mark_all_notifications_read') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-ghost btn-sm"><i class="fa-solid fa-check-double"></i> Mark All Read</button>
+        </form>
+        {% endif %}
+    </div>
+
+    {% if notifications %}
+    <div class="stack-cards">
+        {% for n in notifications %}
+        <article class="card notif-item {{ 'unread' if not n.is_read }}">
+            <div>
+                <div class="tag-row">
+                    {% if not n.is_read %}<span class="badge badge-teal">New</span>{% endif %}
+                    <small class="muted">{{ n.created_at|fmt_dt }}</small>
+                </div>
+                <h3 class="mt-half">{{ n.title }}</h3>
+                {% if n.message %}<p class="muted small">{{ n.message }}</p>{% endif %}
+            </div>
+            <div class="btn-row">
+                <form method="post" action="{{ url_for('mark_notification_read', notif_id=n.notification_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-xs btn-primary">{{ 'Open' if n.link else 'Read' }}</button>
+                </form>
+                <form method="post" action="{{ url_for('delete_notification', notif_id=n.notification_id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-xs btn-ghost danger-link"><i class="fa-solid fa-trash"></i></button>
+                </form>
+            </div>
+        </article>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="card empty-state"><i class="fa-regular fa-bell"></i><h3>All caught up!</h3><p>No notifications right now.</p></div>
+    {% endif %}
+</main>
+{% endblock %}

@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="{{ ui_pref.theme if ui_pref else 'light' }}" data-density="{{ ui_pref.density if ui_pref else 'comfortable' }}" {% if ui_pref and ui_pref.large_text %}data-large-text="1"{% endif %}>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <title>{% block title %}PawAdopt — Give a Paw. Give a Home.{% endblock %}</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Outfit:wght@300;400;500;600;700;800&family=Pacifico&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    {% if ui_pref and ui_pref.accent_color %}
+    <style>:root { --teal: {{ ui_pref.accent_color }}; }</style>
+    {% endif %}
+    <script src="{{ url_for('static', filename='script.js') }}" defer></script>
+    {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}{% if current_user %}app-body{% endif %}{% endblock %}">
+
+{% if current_user %}
+<!-- ══════════════ FIXED CONSISTENT NAVBAR (ALL 3 ROLES) ══════════════ -->
+<header class="app-navbar" id="appNavbar">
+    <div class="app-navbar__inner">
+        <a href="{{ dashboard_url }}" class="brand-logo" aria-label="PawAdopt Dashboard">
+            <span class="brand-paw">Paw</span><span class="brand-adopt">adopt</span>
+            <i class="fa-solid fa-paw brand-icon"></i>
+        </a>
+
+        <button type="button" class="nav-toggle" id="navToggle" aria-label="Toggle navigation" aria-expanded="false">
+            <i class="fa-solid fa-bars"></i>
+        </button>
+
+        <nav class="app-nav-links" id="appNavLinks" aria-label="Main navigation">
+            {% set ep = request.endpoint or '' %}
+            {% if current_user.role == 'ADOPTER' %}
+                <a href="{{ url_for('adopter_dashboard') }}" class="app-nav-link {{ 'active' if ep == 'adopter_dashboard' }}">
+                    <i class="fa-solid fa-house"></i><span>Dashboard</span>
+                </a>
+                <a href="{{ url_for('adopter_browse') }}" class="app-nav-link {{ 'active' if ep in ('adopter_browse', 'pet_detail') }}">
+                    <i class="fa-solid fa-magnifying-glass"></i><span>Browse</span>
+                </a>
+                <a href="{{ url_for('adopter_favorites') }}" class="app-nav-link {{ 'active' if ep == 'adopter_favorites' }}">
+                    <i class="fa-solid fa-heart"></i><span>Favorites</span>
+                </a>
+                <a href="{{ url_for('adopter_applications') }}" class="app-nav-link {{ 'active' if ep == 'adopter_applications' }}">
+                    <i class="fa-solid fa-file-signature"></i><span>Applications</span>
+                </a>
+                <a href="{{ url_for('community_feed') }}" class="app-nav-link {{ 'active' if ep == 'community_feed' }}">
+                    <i class="fa-solid fa-users"></i><span>Community</span>
+                </a>
+            {% elif current_user.is_shelter_role %}
+                <a href="{{ url_for('shelter_dashboard') }}" class="app-nav-link {{ 'active' if ep == 'shelter_dashboard' }}">
+                    <i class="fa-solid fa-gauge-high"></i><span>Dashboard</span>
+                </a>
+                <a href="{{ url_for('shelter_pets') }}" class="app-nav-link {{ 'active' if ep in ('shelter_pets', 'shelter_pet_form', 'pet_detail') }}">
+                    <i class="fa-solid fa-paw"></i><span>My Pets</span>
+                </a>
+                <a href="{{ url_for('shelter_applications') }}" class="app-nav-link {{ 'active' if ep == 'shelter_applications' }}">
+                    <i class="fa-solid fa-file-circle-check"></i><span>Applications</span>
+                </a>
+                <a href="{{ url_for('shelter_appointments') }}" class="app-nav-link {{ 'active' if ep == 'shelter_appointments' }}">
+                    <i class="fa-solid fa-calendar-check"></i><span>Appointments</span>
+                </a>
+                <a href="{{ url_for('shelter_verification') }}" class="app-nav-link {{ 'active' if ep == 'shelter_verification' }}">
+                    <i class="fa-solid fa-shield-check"></i><span>Verify</span>
+                    {% if current_user.approval_status != 'APPROVED' %}<span class="nav-count-badge">!</span>{% endif %}
+                </a>
+                <a href="{{ url_for('community_feed') }}" class="app-nav-link {{ 'active' if ep == 'community_feed' }}">
+                    <i class="fa-solid fa-users"></i><span>Community</span>
+                </a>
+            {% else %}
+                <a href="{{ url_for('admin_dashboard') }}" class="app-nav-link {{ 'active' if ep == 'admin_dashboard' }}">
+                    <i class="fa-solid fa-chart-pie"></i><span>Dashboard</span>
+                </a>
+                <a href="{{ url_for('admin_users') }}" class="app-nav-link {{ 'active' if ep == 'admin_users' }}">
+                    <i class="fa-solid fa-users-gear"></i><span>Users</span>
+                </a>
+                <a href="{{ url_for('admin_verifications') }}" class="app-nav-link {{ 'active' if ep == 'admin_verifications' }}">
+                    <i class="fa-solid fa-user-shield"></i><span>Verify</span>
+                    {% if pending_verifications > 0 %}
+                    <span class="nav-count-badge">{{ pending_verifications }}</span>
+                    {% endif %}
+                </a>
+                <a href="{{ url_for('admin_pets') }}" class="app-nav-link {{ 'active' if ep == 'admin_pets' }}">
+                    <i class="fa-solid fa-paw"></i><span>Pets</span>
+                </a>
+                <a href="{{ url_for('admin_reports') }}" class="app-nav-link {{ 'active' if ep == 'admin_reports' }}">
+                    <i class="fa-solid fa-flag"></i><span>Reports</span>
+                </a>
+                <a href="{{ url_for('admin_audit_logs') }}" class="app-nav-link {{ 'active' if ep == 'admin_audit_logs' }}">
+                    <i class="fa-solid fa-clock-rotate-left"></i><span>Logs</span>
+                </a>
+                <a href="{{ url_for('community_feed') }}" class="app-nav-link {{ 'active' if ep == 'community_feed' }}">
+                    <i class="fa-solid fa-users"></i><span>Community</span>
+                </a>
+            {% endif %}
+        </nav>
+
+        <div class="app-nav-actions">
+            <button type="button" class="nav-icon-btn" id="themeQuickToggle" title="Toggle Dark / Light Mode" aria-label="Toggle theme">
+                <i class="fa-solid {{ 'fa-sun' if ui_pref and ui_pref.theme == 'dark' else 'fa-moon' }}"></i>
+            </button>
+
+            <a href="{{ url_for('messages_inbox') }}" class="nav-icon-btn {{ 'active' if ep == 'messages_inbox' }}" title="Messages" aria-label="Messages">
+                <i class="fa-solid fa-envelope"></i>
+                {% if unread_msgs > 0 %}<span class="nav-dot">{{ unread_msgs }}</span>{% endif %}
+            </a>
+
+            <a href="{{ url_for('notifications_page') }}" class="nav-icon-btn {{ 'active' if ep == 'notifications_page' }}" title="Notifications" aria-label="Notifications">
+                <i class="fa-solid fa-bell"></i>
+                {% if unread_notifs > 0 %}<span class="nav-dot">{{ unread_notifs }}</span>{% endif %}
+            </a>
+
+            <div class="user-dropdown" id="userDropdown">
+                <button type="button" class="user-pill" aria-haspopup="true" aria-expanded="false">
+                    {% if current_user.avatar_url %}
+                    <img src="{{ url_for('static', filename=current_user.avatar_url) }}" alt="" class="user-avatar-img">
+                    {% else %}
+                    <span class="user-avatar">{{ current_user.username[0]|upper }}</span>
+                    {% endif %}
+                    <span class="user-pill-meta">
+                        <span class="user-pill-name">{{ current_user.username }}</span>
+                        <span class="user-pill-role">{{ current_user.role_label }}</span>
+                    </span>
+                    <i class="fa-solid fa-chevron-down user-pill-caret"></i>
+                </button>
+                <div class="user-menu" role="menu">
+                    <a href="{{ url_for('profile_page') }}" role="menuitem"><i class="fa-solid fa-id-card"></i> My Profile</a>
+                    <a href="{{ url_for('customize_ui') }}" role="menuitem"><i class="fa-solid fa-palette"></i> Customize Display</a>
+                    <a href="{{ url_for('index') }}" role="menuitem"><i class="fa-solid fa-globe"></i> Public Landing Page</a>
+                    <div class="menu-divider"></div>
+                    <a href="{{ url_for('auth_logout') }}" class="danger-link" role="menuitem"><i class="fa-solid fa-right-from-bracket"></i> Sign Out</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</header>
+{% endif %}
+
+<!-- Flash Toast Stack -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+{% if messages %}
+<div class="toast-stack" id="toastStack" aria-live="polite">
+    {% for category, message in messages %}
+    <div class="toast toast-{{ category }}">
+        <i class="fa-solid {{ 'fa-circle-check' if category == 'success' else ('fa-circle-exclamation' if category == 'error' else ('fa-triangle-exclamation' if category == 'warning' else 'fa-circle-info')) }}"></i>
+        <span>{{ message }}</span>
+        <button type="button" class="toast-close" aria-label="Dismiss">&times;</button>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+{% endwith %}
+
+{% block body %}{% endblock %}
+
+<!-- Global Confirm Modal (replaces browser confirm()) -->
+<div class="modal-backdrop" id="confirmModal" hidden>
+    <div class="modal-card modal-card--sm" role="dialog" aria-modal="true" aria-labelledby="confirmModalTitle">
+        <h3 id="confirmModalTitle">Confirm Action</h3>
+        <p id="confirmModalMessage">Are you sure you want to proceed?</p>
+        <div class="modal-actions">
+            <button type="button" class="btn btn-ghost" id="confirmCancelBtn">Cancel</button>
+            <button type="button" class="btn btn-danger" id="confirmOkBtn">Confirm</button>
+        </div>
+    </div>
+</div>
+
+{% block scripts %}{% endblock %}
+</body>
+</html>

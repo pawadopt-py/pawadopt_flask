@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+{% block title %}Audit Logs — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <div class="page-header">
+        <div><span class="eyebrow">Security &amp; Accountability</span><h1>Audit Logs</h1></div>
+        <div class="btn-row">
+            <button type="button" class="btn btn-ghost btn-sm" onclick="window.print()"><i class="fa-solid fa-print"></i> Print / PDF</button>
+            <a href="{{ url_for('admin_export_audit_csv') }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-file-csv"></i> Export CSV</a>
+        </div>
+    </div>
+
+    <form method="get" class="card filter-bar">
+        <div class="input-icon-wrap flex-2">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search username or details...">
+        </div>
+        <input type="text" name="action" value="{{ action_filter }}" class="form-control" placeholder="Action (e.g. login)">
+        <select name="role" class="form-control">
+            <option value="">All Roles</option>
+            {% for r in ['ADOPTER','SHELTER','VETERINARY','ADMIN','GUEST'] %}
+            <option value="{{ r }}" {{ 'selected' if role_filter == r }}>{{ r }}</option>
+            {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    </form>
+
+    <div class="card mt-2">
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Time (UTC)</th><th>User</th><th>Role</th><th>Action</th><th>Details</th><th>IP</th></tr></thead>
+                <tbody>
+                {% for log in logs %}
+                <tr>
+                    <td class="small">{{ log.created_at|fmt_dt('%Y-%m-%d %H:%M') }}</td>
+                    <td><strong>{{ log.username or 'guest' }}</strong></td>
+                    <td><span class="chip">{{ log.role }}</span></td>
+                    <td><code>{{ log.action }}</code></td>
+                    <td class="small">{{ log.details }}</td>
+                    <td class="small muted">{{ log.ip_address or '—' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center muted">No audit logs matched your filter.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</main>
+{% endblock %}

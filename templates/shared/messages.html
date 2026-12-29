@@ -1,0 +1,77 @@
+{% extends 'base.html' %}
+{% block title %}Messages — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <div class="page-header">
+        <div><span class="eyebrow">Direct Chat</span><h1>Messages</h1></div>
+    </div>
+
+    <div class="messages-layout">
+        <aside class="card conv-sidebar">
+            <form method="post" action="{{ url_for('start_conversation') }}" class="form-row-inline mb-1">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <select name="target_id" class="form-control" required>
+                    <option value="">Start new chat…</option>
+                    {% for c in contacts %}
+                    <option value="{{ c.user_id }}">{{ c.display_name }} ({{ c.role_label }})</option>
+                    {% endfor %}
+                </select>
+                <button type="submit" class="btn btn-primary btn-xs"><i class="fa-solid fa-plus"></i></button>
+            </form>
+
+            <div class="conv-list">
+                {% for conv in conversations %}
+                {% set peer = conv.shelter if current_user.user_id == conv.adopter_id else conv.adopter %}
+                <a href="{{ url_for('messages_inbox', conv=conv.conversation_id) }}"
+                   class="conv-item {{ 'active' if active_conv and active_conv.conversation_id == conv.conversation_id }}">
+                    <span class="user-avatar">{{ peer.username[0]|upper }}</span>
+                    <div>
+                        <strong>{{ peer.display_name }}</strong>
+                        <small class="muted">{{ conv.pet.name if conv.pet else peer.role_label }}</small>
+                    </div>
+                </a>
+                {% else %}
+                <p class="muted small text-center">No conversations yet.</p>
+                {% endfor %}
+            </div>
+        </aside>
+
+        <section class="card chat-pane">
+            {% if active_conv %}
+            {% set peer = active_conv.shelter if current_user.user_id == active_conv.adopter_id else active_conv.adopter %}
+            <div class="chat-head">
+                <strong>{{ peer.display_name }}</strong>
+                <span class="chip">{{ active_conv.pet.name if active_conv.pet else 'General' }}</span>
+            </div>
+            <div class="chat-thread">
+                {% for msg in thread %}
+                {% set mine = msg.sender_id == current_user.user_id %}
+                <div class="chat-bubble {{ 'mine' if mine else 'theirs' }}">
+                    <p>{{ msg.message_text }}</p>
+                    <div class="chat-meta">
+                        <small>{{ msg.sent_at|fmt_dt('%b %d %I:%M %p') }}</small>
+                        {% if mine or current_user.role == 'ADMIN' %}
+                        <form method="post" action="{{ url_for('delete_message', msg_id=msg.message_id) }}" class="inline-form">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="tiny-x" title="Delete">&times;</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <p class="muted text-center">Say hello to start the conversation!</p>
+                {% endfor %}
+            </div>
+            <form method="post" action="{{ url_for('send_message', conv_id=active_conv.conversation_id) }}" class="chat-compose">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="message_text" class="form-control flex-2" placeholder="Type a message..." required autocomplete="off">
+                <button type="submit" class="btn btn-primary btn-sm"><i class="fa-solid fa-paper-plane"></i> Send</button>
+            </form>
+            {% else %}
+            <div class="empty-state"><i class="fa-regular fa-envelope-open"></i><h3>Select or start a conversation</h3></div>
+            {% endif %}
+        </section>
+    </div>
+</main>
+{% endblock %}

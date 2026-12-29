@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+{% block title %}{{ 'Edit ' ~ pet.name if pet else 'Add New Pet' }} — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell page-shell--narrow">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow">Pet Listing</span>
+            <h1>{{ 'Edit ' ~ pet.name if pet else 'Add New Pet' }}</h1>
+        </div>
+        <a href="{{ url_for('shelter_pets') }}" class="btn btn-ghost btn-sm"><i class="fa-solid fa-arrow-left"></i> Back</a>
+    </div>
+
+    <form method="post" enctype="multipart/form-data" class="card form-stack">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+        <div class="form-grid-2">
+            <div class="form-group">
+                <label for="name">Pet Name <span class="req">*</span></label>
+                <input type="text" id="name" name="name" class="form-control" value="{{ form_data.get('name', pet.name if pet else '') }}" minlength="2" required>
+            </div>
+            <div class="form-group">
+                <label for="species">Species <span class="req">*</span></label>
+                {% set sp = form_data.get('species', pet.species if pet else 'Dog') %}
+                <select id="species" name="species" class="form-control">
+                    <option value="Dog" {{ 'selected' if sp == 'Dog' }}>Dog</option>
+                    <option value="Cat" {{ 'selected' if sp == 'Cat' }}>Cat</option>
+                    <option value="Other" {{ 'selected' if sp == 'Other' }}>Other</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-grid-3">
+            <div class="form-group">
+                <label for="breed">Breed</label>
+                <input type="text" id="breed" name="breed" class="form-control" value="{{ form_data.get('breed', pet.breed if pet else '') }}" placeholder="e.g. Aspin, Puspin">
+            </div>
+            <div class="form-group">
+                <label for="age_months">Age (months) <span class="req">*</span></label>
+                <input type="number" id="age_months" name="age_months" class="form-control" min="0" max="300" value="{{ form_data.get('age_months', pet.age_months if pet else 12) }}" required>
+            </div>
+            <div class="form-group">
+                <label for="color">Color / Markings</label>
+                <input type="text" id="color" name="color" class="form-control" value="{{ form_data.get('color', pet.color if pet else '') }}" placeholder="e.g. Brown & White">
+            </div>
+        </div>
+
+        <div class="form-grid-3">
+            <div class="form-group">
+                <label for="sex">Sex</label>
+                {% set sx = form_data.get('sex', pet.sex if pet else 'Male') %}
+                <select id="sex" name="sex" class="form-control">
+                    <option value="Male" {{ 'selected' if sx == 'Male' }}>Male</option>
+                    <option value="Female" {{ 'selected' if sx == 'Female' }}>Female</option>
+                    <option value="Unknown" {{ 'selected' if sx == 'Unknown' }}>Unknown</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="size">Size</label>
+                {% set sz = form_data.get('size', pet.size if pet else 'Medium') %}
+                <select id="size" name="size" class="form-control">
+                    <option value="Small" {{ 'selected' if sz == 'Small' }}>Small</option>
+                    <option value="Medium" {{ 'selected' if sz == 'Medium' }}>Medium</option>
+                    <option value="Large" {{ 'selected' if sz == 'Large' }}>Large</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label for="status">Status</label>
+                {% set st = form_data.get('status', pet.status if pet else 'Available') %}
+                <select id="status" name="status" class="form-control">
+                    <option value="Available" {{ 'selected' if st == 'Available' }}>Available</option>
+                    <option value="Pending" {{ 'selected' if st == 'Pending' }}>Pending</option>
+                    <option value="Adopted" {{ 'selected' if st == 'Adopted' }}>Adopted</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="temperament">Temperament <span class="muted">(comma-separated)</span></label>
+            <input type="text" id="temperament" name="temperament" class="form-control" value="{{ form_data.get('temperament', pet.temperament if pet else '') }}" placeholder="Friendly, Calm, Playful">
+        </div>
+
+        <div class="form-group">
+            <label for="description">Description</label>
+            <textarea id="description" name="description" class="form-control" rows="3" placeholder="Tell adopters about this pet's story and personality...">{{ form_data.get('description', pet.description if pet else '') }}</textarea>
+        </div>
+
+        <div class="form-grid-2">
+            <label class="checkbox-row">
+                <input type="checkbox" name="is_vaccinated" value="1" {{ 'checked' if (pet and pet.is_vaccinated) }}>
+                <span>Vaccinations up to date</span>
+            </label>
+            <label class="checkbox-row">
+                <input type="checkbox" name="is_neutered" value="1" {{ 'checked' if (pet and pet.is_neutered) }}>
+                <span>Spayed / Neutered</span>
+            </label>
+        </div>
+
+        <div class="form-group">
+            <label for="medical_notes">Medical Notes</label>
+            <textarea id="medical_notes" name="medical_notes" class="form-control" rows="2">{{ form_data.get('medical_notes', pet.medical_notes if pet else '') }}</textarea>
+        </div>
+
+        <div class="form-grid-2">
+            <div class="form-group">
+                <label for="photos">Upload Pet Photos <span class="muted">(JPG/PNG/WEBP, multiple allowed)</span></label>
+                <div class="upload-zone" data-upload-zone>
+                    <input type="file" id="photos" name="photos" accept=".jpg,.jpeg,.png,.webp" multiple>
+                    <div class="upload-zone__prompt">
+                        <i class="fa-solid fa-images"></i>
+                        <span>Click or drop photos (max 5 MB each)</span>
+                    </div>
+                    <div class="upload-preview" hidden></div>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="medical_certificate">Medical Certificate PDF <span class="muted">(Optional)</span></label>
+                <div class="upload-zone" data-upload-zone>
+                    <input type="file" id="medical_certificate" name="medical_certificate" accept=".pdf,application/pdf">
+                    <div class="upload-zone__prompt">
+                        <i class="fa-solid fa-file-pdf"></i>
+                        <span>Upload verified PDF certificate (max 5 MB)</span>
+                    </div>
+                    <div class="upload-preview" hidden></div>
+                </div>
+                {% if pet and pet.medical_certificate %}
+                <a href="{{ url_for('static', filename=pet.medical_certificate) }}" target="_blank" class="link-inline small mt-half"><i class="fa-solid fa-eye"></i> Current PDF</a>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="text-right">
+            <button type="submit" class="btn btn-primary btn-lg"><i class="fa-solid fa-floppy-disk"></i> {{ 'Save Changes' if pet else 'Publish Pet' }}</button>
+        </div>
+    </form>
+
+    {% if pet and pet.photos %}
+    <section class="card mt-2">
+        <h2>Manage Existing Photos</h2>
+        <div class="photo-manage-grid mt-1">
+            {% for ph in pet.photos %}
+            <div class="photo-manage-item">
+                <img src="{{ url_for('static', filename=ph.photo_url) }}" alt="">
+                <div class="photo-manage-actions">
+                    {% if ph.is_primary %}
+                    <span class="badge badge-success">Primary</span>
+                    {% else %}
+                    <form method="post" action="{{ url_for('set_primary_pet_photo', pet_id=pet.pet_id, photo_id=ph.photo_id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-xs btn-ghost">Set Primary</button>
+                    </form>
+                    {% endif %}
+                    <form method="post" action="{{ url_for('delete_pet_photo', pet_id=pet.pet_id, photo_id=ph.photo_id) }}" data-confirm="Delete this photo?">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button type="submit" class="btn btn-xs btn-ghost danger-link"><i class="fa-solid fa-trash"></i></button>
+                    </form>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</main>
+{% endblock %}

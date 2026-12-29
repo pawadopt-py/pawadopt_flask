@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+{% block title %}Shelter Dashboard — PawAdopt{% endblock %}
+
+{% block body %}
+<main class="page-shell">
+    <div class="page-header">
+        <div>
+            <span class="eyebrow">Shelter Workspace</span>
+            <h1>Welcome, {{ current_user.display_name }}</h1>
+        </div>
+        <a href="{{ url_for('shelter_pet_form') }}" class="btn btn-primary"><i class="fa-solid fa-plus"></i> Add New Pet</a>
+    </div>
+
+    {% if current_user.approval_status != 'APPROVED' %}
+    <div class="card card-highlight mb-1">
+        <div class="app-row-head">
+            <div>
+                <span class="badge {{ (verification.status if verification else current_user.approval_status)|status_class }}">
+                    {{ (verification.status if verification else current_user.approval_status)|replace('_', ' ') }}
+                </span>
+                <h3 class="mt-half"><i class="fa-solid fa-shield-halved"></i> Complete Shelter Verification</h3>
+                <p class="muted small">Submit your registration permit, representative ID, facility photo, and welfare policies to unlock public pet listings.</p>
+                {% if verification and verification.remarks %}
+                <p class="small mt-half"><strong>Admin Note:</strong> {{ verification.remarks }}</p>
+                {% endif %}
+            </div>
+            <a href="{{ url_for('shelter_verification') }}" class="btn btn-primary btn-sm"><i class="fa-solid fa-file-shield"></i> Open Verification</a>
+        </div>
+    </div>
+    {% endif %}
+
+    <section class="stats-grid">
+        <div class="stat-card"><span class="stat-icon teal"><i class="fa-solid fa-paw"></i></span><div><strong>{{ stats.total }}</strong><span>Active Listings</span></div></div>
+        <div class="stat-card"><span class="stat-icon green"><i class="fa-solid fa-circle-check"></i></span><div><strong>{{ stats.available }}</strong><span>Available</span></div></div>
+        <div class="stat-card"><span class="stat-icon amber"><i class="fa-solid fa-hourglass-half"></i></span><div><strong>{{ stats.open_apps }}</strong><span>Open Applications</span></div></div>
+        <div class="stat-card"><span class="stat-icon blue"><i class="fa-solid fa-house-heart"></i></span><div><strong>{{ stats.adopted }}</strong><span>Adopted</span></div></div>
+    </section>
+
+    <div class="grid-2">
+        <section class="card">
+            <div class="card-head">
+                <h2><i class="fa-solid fa-file-circle-check"></i> Recent Applications</h2>
+                <a href="{{ url_for('shelter_applications') }}" class="link-inline">Review all</a>
+            </div>
+            {% if recent_apps %}
+            <div class="table-wrap">
+                <table class="data-table">
+                    <thead><tr><th>Applicant</th><th>Pet</th><th>Status</th><th></th></tr></thead>
+                    <tbody>
+                    {% for app in recent_apps %}
+                    <tr>
+                        <td><strong>{{ app.adopter.display_name }}</strong><br><small class="muted">{{ app.submitted_at|fmt_dt('%b %d') }}</small></td>
+                        <td>{{ app.pet.name }}</td>
+                        <td><span class="badge {{ app.status|status_class }}">{{ app.status }}</span></td>
+                        <td class="text-right"><a href="{{ url_for('shelter_applications', app=app.application_id) }}" class="btn btn-xs btn-primary">Review</a></td>
+                    </tr>
+                    {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="empty-inline">No applications received yet.</div>
+            {% endif %}
+        </section>
+
+        <section class="card">
+            <div class="card-head">
+                <h2><i class="fa-solid fa-calendar-check"></i> Upcoming Appointments</h2>
+                <a href="{{ url_for('shelter_appointments') }}" class="link-inline">Manage</a>
+            </div>
+            {% if upcoming_appts %}
+            <div class="stack-list">
+                {% for ap in upcoming_appts %}
+                <div class="list-row">
+                    <div>
+                        <strong>{{ ap.pet.name }} — {{ ap.adopter.display_name }}</strong>
+                        <small class="muted">{{ ap.appointment_type }} &middot; {{ ap.appointment_date.strftime('%b %d') }} {{ ap.appointment_time.strftime('%I:%M %p') }}</small>
+                    </div>
+                    <span class="badge {{ ap.status|status_class }}">{{ ap.status }}</span>
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <div class="empty-inline">No upcoming appointments.</div>
+            {% endif %}
+        </section>
+    </div>
+</main>
+{% endblock %}

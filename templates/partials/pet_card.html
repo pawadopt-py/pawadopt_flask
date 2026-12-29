@@ -1,0 +1,37 @@
+<article class="pet-card">
+    <div class="pet-card__media">
+        <a href="{{ url_for('pet_detail', pet_id=pet.pet_id) }}">
+            <img src="{{ url_for('static', filename=pet.primary_photo) }}"
+                 alt="{{ pet.name }}"
+                 loading="lazy"
+                 onerror="this.src='{{ url_for('static', filename='images/pet-placeholder.png') }}'">
+        </a>
+        <span class="pet-card__status badge {{ pet.status|status_class }}">{{ pet.status }}</span>
+        {% if current_user and current_user.role == 'ADOPTER' %}
+        <button type="button"
+                class="pet-card__fav {{ 'active' if fav_ids and pet.pet_id in fav_ids }}"
+                data-fav-toggle="{{ pet.pet_id }}"
+                aria-label="Toggle favorite for {{ pet.name }}"
+                title="{{ 'Remove favorite' if fav_ids and pet.pet_id in fav_ids else 'Save to favorites' }}">
+            <i class="fa-{{ 'solid' if fav_ids and pet.pet_id in fav_ids else 'regular' }} fa-heart"></i>
+        </button>
+        {% endif %}
+    </div>
+    <div class="pet-card__body">
+        <div class="pet-card__top">
+            <h3><a href="{{ url_for('pet_detail', pet_id=pet.pet_id) }}">{{ pet.name }}</a></h3>
+            <span class="chip">{{ pet.species }}</span>
+        </div>
+        <p class="pet-card__meta">
+            {{ pet.breed or pet.species }} &middot; {{ pet.age_display }} &middot; {{ pet.sex }} &middot; {{ pet.size }}
+        </p>
+        <div class="pet-card__tags">
+            {% if pet.is_vaccinated %}<span class="mini-tag"><i class="fa-solid fa-syringe"></i> Vaccinated</span>{% endif %}
+            {% if pet.is_neutered %}<span class="mini-tag"><i class="fa-solid fa-shield-heart"></i> Fixed</span>{% endif %}
+        </div>
+        <div class="pet-card__footer">
+            <span class="shelter-mini"><i class="fa-solid fa-house-medical"></i> {{ pet.shelter_user.display_name }}</span>
+            <a href="{{ url_for('pet_detail', pet_id=pet.pet_id) }}" class="link-inline">View <i class="fa-solid fa-arrow-right"></i></a>
+        </div>
+    </div>
+</article>
